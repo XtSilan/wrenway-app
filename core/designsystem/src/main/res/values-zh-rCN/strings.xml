@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="confirm">确认</string>
+    <string name="processing">处理中…</string>
+    <string name="search">搜索</string>
+    <string name="clear_search">清除搜索内容</string>
+    <string name="send_log">发送日志</string>
+    <string name="save_log">保存日志</string>
+    <string name="log_saved">日志已保存</string>
+    <string name="markdown_load_failed">无法显示此内容，请关闭后重新打开再试。</string>
+    <string name="markdown_commit_suggestion">提交</string>
+    <string name="nav_rail_expand">展开导航栏</string>
+    <string name="nav_rail_collapse">收起导航栏</string>
+    <string name="settings_page_scale">界面缩放</string>
+</resources>

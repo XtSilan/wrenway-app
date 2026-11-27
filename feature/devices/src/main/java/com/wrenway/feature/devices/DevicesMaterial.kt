@@ -1,0 +1,211 @@
+package com.wrenway.feature.devices
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.wrenway.core.designsystem.theme.isInDarkTheme
+import com.wrenway.core.model.Device
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DevicesMaterial(
+    state: DevicesUiState,
+    bottomInnerPadding: Dp,
+    onRefresh: () -> Unit,
+    onAddDevice: () -> Unit,
+    onOpenDevice: (String) -> Unit,
+    onLongPressDevice: (Device) -> Unit,
+    onMoveDevice: (Int, Int) -> Unit,
+) {
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val addLabel = stringResource(R.string.add_device)
+
+    Scaffold(
+        topBar = {
+            LargeFlexibleTopAppBar(
+                title = { Text(stringResource(R.string.devices_title)) },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surface,
+                ),
+                actions = {
+                    IconButton(onClick = onAddDevice) {
+                        Icon(Icons.Rounded.Add, contentDescription = addLabel)
+                    }
+                },
+                windowInsets = WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                ),
+                scrollBehavior = scrollBehavior,
+            )
+        },
+        contentWindowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+        ),
+    ) { paddingValues ->
+        PullToRefreshBox(
+            isRefreshing = state.refreshing,
+            onRefresh = onRefresh,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+        ) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = 12.dp,
+                    bottom = bottomInnerPadding + 12.dp,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                itemsIndexed(state.devices, key = { _, device -> device.id }) { index, device ->
+                    DeviceCardMaterial(
+                        device = device,
+                        index = index,
+                        itemCount = state.devices.size,
+                        onOpen = { onOpenDevice(device.id) },
+                        onLongPress = { onLongPressDevice(device) },
+                        onMove = onMoveDevice,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceCardMaterial(
+    device: Device,
+    index: Int,
+    itemCount: Int,
+    onOpen: () -> Unit,
+    onLongPress: () -> Unit,
+    onMove: (Int, Int) -> Unit,
+) {
+    var dragging by remember { mutableStateOf(false) }
+    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    val haptic = LocalHapticFeedback.current
+    val spacingPx = with(LocalDensity.current) { 12.dp.toPx() }
+    val icon = rememberDeviceIcon(device)
+    val linuxIcon = DeviceIcons.assetFor(device).endsWith("linux.svg")
+    val iconTint = if (isInDarkTheme() && linuxIcon) MaterialTheme.colorScheme.onSurface else null
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(521f / 375f)
+            .graphicsLayer {
+                translationX = dragOffset.x
+                translationY = dragOffset.y
+                if (dragging) {
+                    scaleX = 1.03f
+                    scaleY = 1.03f
+                }
+            }
+            .reorderableDeviceCard(
+                deviceId = device.id,
+                index = index,
+                itemCount = itemCount,
+                itemSpacingPx = spacingPx,
+                hapticFeedback = haptic,
+                onOpen = onOpen,
+                onLongPressMenu = onLongPress,
+                onMove = onMove,
+                onDraggingChange = { dragging = it },
+                onDragOffsetChange = { dragOffset = it },
+            ),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+    ) {
+        Box(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+            DeviceIcon(
+                bitmap = icon,
+                tint = iconTint,
+                modifier = Modifier
+                    .size(30.dp)
+                    .align(Alignment.TopStart),
+            )
+            Column(modifier = Modifier.align(Alignment.BottomStart)) {
+                Text(
+                    text = devicePrimaryName(device),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = deviceSecondaryName(device),
+                        modifier = Modifier.weight(1f),
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = deviceStatusLabel(device.status),
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}

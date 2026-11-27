@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="login_subtitle">Sign in to your Wrenway account</string>
+    <string name="login_email">Email</string>
+    <string name="login_password">Password</string>
+    <string name="login_button">Sign in</string>
+    <string name="login_register">Create account</string>
+    <string name="login_forgot">Forgot password</string>
+    <string name="login_back">Back to sign in</string>
+    <string name="register_subtitle">Create a Wrenway account</string>
+    <string name="register_username">Username (optional)</string>
+    <string name="register_phone">Phone (optional)</string>
+    <string name="register_display_name">Display name (optional)</string>
+    <string name="register_email_code">Email code</string>
+    <string name="register_button">Create and sign in</string>
+    <string name="forgot_subtitle">Reset your password by email</string>
+    <string name="forgot_code">Verification code</string>
+    <string name="forgot_new_password">New password</string>
+    <string name="forgot_button">Reset password</string>
+    <string name="send_code">Send code</string>
+    <string name="code_sent">Code sent</string>
+    <string name="loading">Please wait…</string>
+</resources>

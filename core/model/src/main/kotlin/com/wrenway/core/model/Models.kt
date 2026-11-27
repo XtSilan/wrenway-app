@@ -1,0 +1,85 @@
+package com.wrenway.core.model
+
+enum class DeviceStatus {
+    ONLINE,
+    OFFLINE,
+    ERROR,
+    CONNECTING,
+}
+
+data class Device(
+    val id: String,
+    val name: String,
+    val room: String,
+    val agentName: String,
+    val status: DeviceStatus,
+    val errorMessage: String? = null,
+    val kind: String = "",
+    val agentId: String = "",
+    val hostname: String = "",
+    val agentVersion: String = "",
+    val latestAgentVersion: String = "",
+)
+
+data class TrafficUsage(
+    val limitBytes: Long?,
+    val uploadBytes: Long,
+    val downloadBytes: Long,
+) {
+    val usedBytes: Long
+        get() = uploadBytes + downloadBytes
+
+    val remainingBytes: Long?
+        get() = limitBytes?.let { (it - usedBytes).coerceAtLeast(0L) }
+}
+
+data class AppRelease(
+    val versionName: String,
+    val versionCode: Int,
+    val notes: String,
+    val apkUrl: String,
+    val sha256: String,
+    val sizeBytes: Long,
+    val minVersionCode: Int,
+    val publishedAt: String? = null,
+)
+
+data class AppUpdateState(
+    val visible: Boolean = false,
+    val checking: Boolean = false,
+    val release: AppRelease? = null,
+    val upToDate: Boolean = false,
+    val downloading: Boolean = false,
+    val downloadedBytes: Long = 0,
+    val totalBytes: Long = 0,
+    val error: String? = null,
+)
+
+enum class SubscriptionStatus {
+    ACTIVE,
+    EXHAUSTED,
+    SUSPENDED,
+    PAUSED,
+    EXPIRED,
+}
+
+data class Subscription(
+    val id: String,
+    val name: String,
+    val deviceId: String,
+    val boundDevice: String,
+    val deviceName: String,
+    val tags: List<String>,
+    val traffic: TrafficUsage,
+    val uploadLimitBps: Long?,
+    val downloadLimitBps: Long?,
+    val subscriptionUrl: String,
+    val status: SubscriptionStatus = SubscriptionStatus.ACTIVE,
+)
+
+data class User(
+    val id: String,
+    val name: String,
+    val email: String? = null,
+    val avatarUrl: String? = null,
+)
