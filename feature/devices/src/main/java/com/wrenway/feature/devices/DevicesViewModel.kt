@@ -233,4 +233,9 @@ class DevicesViewModel : ViewModel() {
     fun dismissError() {
         _uiState.update { it.copy(error = null) }
     }
+
+    /** Drops cached devices so a different account never sees the previous list. */
+    fun clear() {
+        _uiState.value = DevicesUiState()
+    }
 }

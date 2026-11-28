@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,12 +22,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.Notes
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,11 +56,6 @@ import androidx.compose.ui.unit.sp
 import com.wrenway.core.designsystem.theme.isInDarkTheme
 import com.wrenway.core.model.Device
 import com.wrenway.core.model.Subscription
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.Upload
 
 @Composable
 fun DeviceDetailLoadingMaterial(innerPadding: PaddingValues) {
@@ -85,7 +92,7 @@ fun DeviceDetailBodyMaterial(
         DeviceOverviewCardMaterial(device)
         Spacer(Modifier.height(12.dp))
         UsageCardMaterial()
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(18.dp))
         SubscriptionSectionMaterial(subscriptions, onOpenSubscription)
         Spacer(Modifier.height(24.dp))
     }
@@ -98,18 +105,33 @@ private fun DeviceOverviewCardMaterial(device: Device) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val copiedText = stringResource(R.string.copied)
     val icon = rememberDeviceIcon(device)
-    val linuxIcon = DeviceIcons.isLinux(device)
-    val iconTint = if (isInDarkTheme() && linuxIcon) MaterialTheme.colorScheme.onSurface else null
+    val lightPlate = isInDarkTheme() && DeviceIcons.isLinux(device)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(58.dp)
+                    .background(
+                        if (lightPlate) DeviceIconPlateLight else MaterialTheme.colorScheme.secondaryContainer,
+                        RoundedCornerShape(18.dp),
+                    ),
+                contentAlignment = Alignment.Center,
             ) {
+                DeviceIcon(
+                    bitmap = icon,
+                    tint = null,
+                    modifier = Modifier.size(34.dp),
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1.15f)) {
                 Row(
                     modifier = Modifier
                         .background(capsule.backgroundColor, RoundedCornerShape(50))
@@ -129,87 +151,98 @@ private fun DeviceOverviewCardMaterial(device: Device) {
                         fontWeight = FontWeight.Medium,
                     )
                 }
-                Spacer(Modifier.weight(1f))
-                if (device.agentVersion.isNotBlank()) {
-                    Text(
-                        text = "v${device.agentVersion}",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .background(
-                            MaterialTheme.colorScheme.secondaryContainer,
-                            RoundedCornerShape(12.dp),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    DeviceIcon(
-                        bitmap = icon,
-                        tint = iconTint,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = device.hostname.ifBlank { device.name },
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = device.agentName.ifBlank { stringResource(R.string.not_reported) },
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+                Spacer(Modifier.height(7.dp))
                 Text(
-                    text = stringResource(R.string.device_id),
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = device.id,
-                    modifier = Modifier.weight(1f),
-                    fontSize = 11.sp,
+                    text = device.hostname.ifBlank { device.name },
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                androidx.compose.material3.IconButton(
-                    onClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("wrenway", device.id))
-                        Toast.makeText(context, copiedText, Toast.LENGTH_SHORT).show()
-                    },
-                ) {
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = device.agentName.ifBlank { stringResource(R.string.not_reported) },
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(66.dp)
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f)),
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Rounded.ContentCopy,
-                        contentDescription = stringResource(R.string.copy),
-                        modifier = Modifier.size(16.dp),
+                        imageVector = Icons.Rounded.Update,
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(12.dp),
                     )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.agent_version),
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = device.agentVersion.ifBlank { stringResource(R.string.not_reported) },
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.Notes,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(12.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.device_id),
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(3.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = device.id,
+                        modifier = Modifier.weight(1f),
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    IconButton(
+                        onClick = {
+                            val clipboard =
+                                context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("wrenway", device.id))
+                            Toast.makeText(context, copiedText, Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.size(24.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ContentCopy,
+                            contentDescription = stringResource(R.string.copy),
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
         }
@@ -219,7 +252,15 @@ private fun DeviceOverviewCardMaterial(device: Device) {
 @Composable
 private fun UsageCardMaterial() {
     var range by remember { mutableStateOf(UsageRange.DAY) }
+    var rangeMenu by remember { mutableStateOf(false) }
     val chartPoints = remember { List(24) { 0f } }
+    val rangeLabel = stringResource(
+        when (range) {
+            UsageRange.DAY -> R.string.usage_24h
+            UsageRange.WEEK -> R.string.usage_7d
+            UsageRange.MONTH -> R.string.usage_30d
+        },
+    )
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -239,86 +280,131 @@ private fun UsageCardMaterial() {
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = stringResource(R.string.usage_title),
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                UsageRange.values().forEach { option ->
-                    val label = stringResource(
-                        when (option) {
-                            UsageRange.DAY -> R.string.usage_24h
-                            UsageRange.WEEK -> R.string.usage_7d
-                            UsageRange.MONTH -> R.string.usage_30d
-                        },
-                    )
-                    FilterChip(
-                        selected = range == option,
-                        onClick = { range = option },
-                        label = { Text(label) },
-                    )
+                Box {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { rangeMenu = true }
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = rangeLabel,
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.width(2.dp))
+                        Icon(
+                            imageVector = Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = rangeMenu,
+                        onDismissRequest = { rangeMenu = false },
+                    ) {
+                        UsageRange.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = stringResource(
+                                            when (option) {
+                                                UsageRange.DAY -> R.string.usage_24h
+                                                UsageRange.WEEK -> R.string.usage_7d
+                                                UsageRange.MONTH -> R.string.usage_30d
+                                            },
+                                        ),
+                                    )
+                                },
+                                onClick = {
+                                    range = option
+                                    rangeMenu = false
+                                },
+                            )
+                        }
+                    }
                 }
             }
             Spacer(Modifier.height(14.dp))
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.Download,
-                            contentDescription = null,
-                            tint = UsageDownloadColor,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.usage_download),
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "0 MB",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(modifier = Modifier.weight(1.15f)) {
+                    UsageStatMaterial(
+                        icon = Icons.Rounded.Download,
+                        tint = UsageDownloadColor,
+                        value = "0 MB",
+                        label = stringResource(R.string.usage_download),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    UsageStatMaterial(
+                        icon = Icons.Rounded.Upload,
+                        tint = UsageUploadColor,
+                        value = "0 MB",
+                        label = stringResource(R.string.usage_upload),
+                        modifier = Modifier.weight(1f),
                     )
                 }
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.Upload,
-                            contentDescription = null,
-                            tint = UsageUploadColor,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.usage_upload),
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "0 MB",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
+                Spacer(Modifier.width(10.dp))
+                UsageAreaChart(
+                    points = chartPoints,
+                    lineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                    fillColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(64.dp),
+                )
             }
-            Spacer(Modifier.height(14.dp))
-            UsageAreaChart(
-                points = chartPoints,
-                lineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
-                fillColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(72.dp),
+        }
+    }
+}
+
+@Composable
+private fun UsageStatMaterial(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: androidx.compose.ui.graphics.Color,
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .background(tint.copy(alpha = 0.14f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+        Spacer(Modifier.width(6.dp))
+        Column {
+            Text(
+                text = value,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            Text(
+                text = label,
+                fontSize = 9.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
             )
         }
     }
@@ -342,21 +428,39 @@ private fun SubscriptionSectionMaterial(
         Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.subscriptions_manage),
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.subscriptions_count, subscriptions.size),
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    Spacer(Modifier.height(8.dp))
-    subscriptions.forEach { subscription ->
-        Spacer(Modifier.height(8.dp))
-        SubscriptionCardMaterial(subscription, onClick = { onOpenSubscription(subscription) })
+    Spacer(Modifier.height(10.dp))
+    if (subscriptions.isEmpty()) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) {
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.no_subscriptions),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    } else {
+        subscriptions.forEach { subscription ->
+            SubscriptionCardMaterial(subscription, onClick = { onOpenSubscription(subscription) })
+            Spacer(Modifier.height(10.dp))
+        }
     }
 }
 
@@ -366,7 +470,7 @@ private fun SubscriptionCardMaterial(subscription: Subscription, onClick: () -> 
     val disabled = tone == UsageTone.DISABLED
     val contentAlpha = if (disabled) 0.5f else 1f
     val progress = subscriptionProgress(subscription)
-    val hasLimit = subscription.hasTraffic && subscription.traffic.limitBytes != null
+    val unlimited = subscription.hasTraffic && (subscription.traffic.limitBytes ?: 0L) <= 0L
 
     val trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (disabled) 0.6f else 1f)
     val fillColor = when (tone) {
@@ -388,10 +492,10 @@ private fun SubscriptionCardMaterial(subscription: Subscription, onClick: () -> 
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(44.dp)
                     .background(
                         MaterialTheme.colorScheme.secondaryContainer.copy(alpha = contentAlpha),
-                        RoundedCornerShape(10.dp),
+                        RoundedCornerShape(12.dp),
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -422,21 +526,37 @@ private fun SubscriptionCardMaterial(subscription: Subscription, onClick: () -> 
                     },
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
+                    maxLines = 1,
                 )
                 Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = {
-                        when {
-                            progress != null -> progress
-                            hasLimit -> 0f
-                            else -> 1f
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = if (progress != null || hasLimit) fillColor else fillColor.copy(alpha = 0.25f),
-                    trackColor = trackColor,
-                )
+                if (progress != null) {
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = fillColor,
+                        trackColor = trackColor,
+                    )
+                } else if (unlimited && !disabled) {
+                    UnlimitedTrafficBar(
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 4.dp,
+                    )
+                } else {
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { 0f },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = trackColor,
+                        trackColor = trackColor,
+                    )
+                }
             }
+            Spacer(Modifier.width(10.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                modifier = Modifier.size(16.dp),
+            )
         }
     }
 }

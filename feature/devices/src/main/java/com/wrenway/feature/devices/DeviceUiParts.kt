@@ -2,16 +2,23 @@ package com.wrenway.feature.devices
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import com.wrenway.core.designsystem.theme.isInDarkTheme
 import com.wrenway.core.model.Device
 import com.wrenway.core.model.DeviceStatus
 import kotlinx.coroutines.Dispatchers
@@ -57,4 +64,23 @@ fun DeviceIcon(bitmap: Bitmap?, tint: androidx.compose.ui.graphics.Color?, modif
         modifier = modifier,
         colorFilter = tint?.let { ColorFilter.tint(it) },
     )
+}
+
+/** Light plate behind the black Linux penguin so it stays visible on dark cards. */
+val DeviceIconPlateLight = Color(0xFFF7F7F7)
+
+@Composable
+fun DeviceCardIcon(device: Device, bitmap: Bitmap?, modifier: Modifier = Modifier) {
+    if (isInDarkTheme() && DeviceIcons.isLinux(device)) {
+        Box(
+            modifier = modifier
+                .size(38.dp)
+                .background(DeviceIconPlateLight, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            DeviceIcon(bitmap = bitmap, tint = null, modifier = Modifier.size(26.dp))
+        }
+    } else {
+        DeviceIcon(bitmap = bitmap, tint = null, modifier = modifier.size(30.dp))
+    }
 }

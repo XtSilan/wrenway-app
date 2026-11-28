@@ -53,4 +53,6 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.zxing.android.embedded)
     implementation(libs.androidsvg)
+
+    testImplementation(libs.junit)
 }

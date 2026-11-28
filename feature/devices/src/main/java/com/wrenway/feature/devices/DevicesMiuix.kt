@@ -2,6 +2,7 @@ package com.wrenway.feature.devices
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
@@ -16,12 +17,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -47,10 +50,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wrenway.core.designsystem.theme.LocalEnableBlur
-import com.wrenway.core.designsystem.theme.isInDarkTheme
 import com.wrenway.core.designsystem.util.BlurredBar
 import com.wrenway.core.designsystem.util.rememberBlurBackdrop
 import com.wrenway.core.model.Device
+import com.wrenway.core.model.DeviceStatus
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -91,7 +94,7 @@ fun DevicesMiuix(
     val refreshTexts = listOf(
         stringResource(R.string.pull_pulling),
         stringResource(R.string.pull_released),
-        stringResource(R.string.pull_complete),
+        stringResource(R.string.devices_loading),
     )
     val addLabel = stringResource(R.string.add_device)
 
@@ -148,6 +151,11 @@ fun DevicesMiuix(
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
                     overscrollEffect = null,
                 ) {
+                    if (state.loadedOnce && state.devices.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            DeviceListEmptyStateMiuix()
+                        }
+                    }
                     itemsIndexed(state.devices, key = { _, device -> device.id }) { index, device ->
                         DeviceCardMiuix(
                             device = device,
@@ -165,6 +173,29 @@ fun DevicesMiuix(
 }
 
 @Composable
+private fun DeviceListEmptyStateMiuix() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 72.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.devices_empty),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.devices_empty_hint),
+            fontSize = 12.sp,
+            color = colorScheme.onSurfaceVariantSummary,
+        )
+    }
+}
+
+@Composable
 private fun LazyGridItemScope.DeviceCardMiuix(
     device: Device,
     index: Int,
@@ -174,7 +205,7 @@ private fun LazyGridItemScope.DeviceCardMiuix(
     onMove: (Int, Int) -> Unit,
 ) {
     var dragging by remember { mutableStateOf(false) }
-    val translation = remember { Animatable(Offset.Zero) }
+    val translation = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val scope = rememberCoroutineScope()
     val scale by animateFloatAsState(
         targetValue = if (dragging) 1.04f else 1f,
@@ -184,8 +215,6 @@ private fun LazyGridItemScope.DeviceCardMiuix(
     val haptic = LocalHapticFeedback.current
     val spacingPx = with(LocalDensity.current) { 12.dp.toPx() }
     val icon = rememberDeviceIcon(device)
-    val linuxIcon = DeviceIcons.isLinux(device)
-    val iconTint = if (isInDarkTheme() && linuxIcon) colorScheme.onSurface else null
 
     Card(
         modifier = Modifier
@@ -201,6 +230,7 @@ private fun LazyGridItemScope.DeviceCardMiuix(
                 translationY = translation.value.y
                 scaleX = scale
                 scaleY = scale
+                alpha = if (device.status == DeviceStatus.OFFLINE) 0.47f else 1f
             }
             .reorderableDeviceCard(
                 deviceId = device.id,
@@ -223,12 +253,10 @@ private fun LazyGridItemScope.DeviceCardMiuix(
             ),
     ) {
         Box(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-            DeviceIcon(
+            DeviceCardIcon(
+                device = device,
                 bitmap = icon,
-                tint = iconTint,
-                modifier = Modifier
-                    .size(30.dp)
-                    .align(Alignment.TopStart),
+                modifier = Modifier.align(Alignment.TopStart),
             )
             Column(modifier = Modifier.align(Alignment.BottomStart)) {
                 Text(

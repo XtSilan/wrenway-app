@@ -1,10 +1,13 @@
 package com.wrenway.feature.devices
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material.icons.Icons
@@ -17,12 +20,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -32,8 +37,10 @@ import com.wrenway.core.designsystem.UiMode
 import com.wrenway.core.designsystem.component.dialog.rememberConfirmDialog
 import com.wrenway.core.model.Subscription
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
+import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Add
@@ -81,9 +88,15 @@ fun DeviceDetailScreen(
     // Title resolves immediately from the route hint, then follows live data.
     val title = detailTitle(device, deviceTitle)
     val addLabel = stringResource(R.string.add_subscription)
+    val refreshTexts = listOf(
+        stringResource(R.string.pull_pulling),
+        stringResource(R.string.pull_released),
+        stringResource(R.string.devices_loading),
+    )
 
     when (LocalUiMode.current) {
         UiMode.Miuix -> {
+            val pullState = rememberPullToRefreshState()
             Scaffold(
                 topBar = {
                     SmallTopAppBar(
@@ -120,13 +133,21 @@ fun DeviceDetailScreen(
                     DeviceDetailLoadingMiuix(innerPadding)
                 } else {
                     androidx.compose.foundation.layout.Box(
-                        modifier = androidx.compose.ui.Modifier.padding(innerPadding),
+                        modifier = Modifier.padding(innerPadding),
                     ) {
-                        DeviceDetailBodyMiuix(
-                            device = device,
-                            subscriptions = subscriptions,
-                            onOpenSubscription = { detailSubscription = it },
-                        )
+                        PullToRefresh(
+                            isRefreshing = state.refreshing,
+                            onRefresh = viewModel::refresh,
+                            pullToRefreshState = pullState,
+                            contentPadding = PaddingValues(top = 12.dp),
+                            refreshTexts = refreshTexts,
+                        ) {
+                            DeviceDetailBodyMiuix(
+                                device = device,
+                                subscriptions = subscriptions,
+                                onOpenSubscription = { detailSubscription = it },
+                            )
+                        }
                     }
                 }
             }
@@ -175,13 +196,19 @@ fun DeviceDetailScreen(
                     DeviceDetailLoadingMaterial(innerPadding)
                 } else {
                     androidx.compose.foundation.layout.Box(
-                        modifier = androidx.compose.ui.Modifier.padding(innerPadding),
+                        modifier = Modifier.padding(innerPadding),
                     ) {
-                        DeviceDetailBodyMaterial(
-                            device = device,
-                            subscriptions = subscriptions,
-                            onOpenSubscription = { detailSubscription = it },
-                        )
+                        PullToRefreshBox(
+                            isRefreshing = state.refreshing,
+                            onRefresh = viewModel::refresh,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            DeviceDetailBodyMaterial(
+                                device = device,
+                                subscriptions = subscriptions,
+                                onOpenSubscription = { detailSubscription = it },
+                            )
+                        }
                     }
                 }
             }

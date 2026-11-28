@@ -31,6 +31,11 @@
     <string name="send_log">Send logs</string>
     <string name="settings_check_update">Check for updates</string>
     <string name="settings_check_update_summary">Automatically check for updates when opening the app.</string>
+    <string name="settings_logout">Log out</string>
+    <string name="settings_logout_confirm">Log out of the current account?</string>
+    <string name="settings_logout_action">Log out</string>
+    <string name="settings_logout_done">Logged out</string>
+    <string name="settings_cancel">Cancel</string>
     <string name="new_version_available">New version %1$s is available, click to upgrade!</string>
     <string name="update_changelog">Changelog</string>
     <string name="update">Update</string>

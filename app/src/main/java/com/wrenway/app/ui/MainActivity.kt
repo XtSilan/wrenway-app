@@ -3,6 +3,7 @@ package com.wrenway.app.ui
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -32,10 +33,12 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -46,6 +49,8 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import com.wrenway.app.R
 import com.wrenway.app.ui.component.bottombar.BottomBar
 import com.wrenway.app.ui.component.bottombar.MainPagerState
 import com.wrenway.app.ui.component.bottombar.SideRail
@@ -160,12 +165,25 @@ class MainActivity : ComponentActivity() {
                             NavSwipeDirection.None
                         }
                         val devicesViewModel = viewModel<DevicesViewModel>()
+                        val appContext = LocalContext.current
+                        val scope = rememberCoroutineScope()
+                        val handleLogout = {
+                            scope.launch { authManager.logout() }
+                            devicesViewModel.clear()
+                            authenticated = false
+                            Toast.makeText(
+                                appContext,
+                                R.string.settings_logout_done,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
                         val mainScreenEntry = @Composable {
                             MainScreen(
                                 initialPage = selectedMainPage,
                                 pagerInterceptionMode = uiState.pagerInterceptionMode,
                                 onPageChanged = viewModel::setSelectedMainPage,
                                 devicesViewModel = devicesViewModel,
+                                onLogout = handleLogout,
                             )
                         }
 
@@ -220,7 +238,8 @@ fun MainScreen(
     initialPage: Int = 0,
     pagerInterceptionMode: Int = PagerInterceptionMode.CrossAxisInterceptor.ordinal,
     onPageChanged: (Int) -> Unit = {},
-    devicesViewModel: DevicesViewModel? = null,
+    devicesViewModel: DevicesViewModel,
+    onLogout: () -> Unit,
 ) {
     val navController = LocalNavigator.current
     val enableBlur = LocalEnableBlur.current
@@ -298,7 +317,11 @@ fun MainScreen(
                                 )
                             },
                         )
-                        2 -> if (isCurrentPage || contentReady) SettingPager(navController, bottomInnerPadding)
+                        2 -> if (isCurrentPage || contentReady) SettingPager(
+                            navController,
+                            bottomInnerPadding,
+                            onLogout,
+                        )
                     }
                 }
             }

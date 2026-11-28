@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ContactPage
 import androidx.compose.material.icons.rounded.Dashboard
@@ -204,6 +205,28 @@ fun SettingPagerMiuix(
                                 )
                             },
                             onClick = actions.onOpenAbout,
+                        )
+                    }
+
+                    Card(
+                        modifier = Modifier
+                            .padding(bottom = 12.dp)
+                            .fillMaxWidth(),
+                    ) {
+                        ArrowPreference(
+                            title = stringResource(id = R.string.settings_logout),
+                            titleColor = top.yukonga.miuix.kmp.basic.BasicComponentDefaults.titleColor(
+                                color = colorScheme.error,
+                            ),
+                            startAction = {
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.Logout,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    contentDescription = stringResource(id = R.string.settings_logout),
+                                    tint = colorScheme.error,
+                                )
+                            },
+                            onClick = actions.onLogout,
                         )
                     }
                     Spacer(Modifier.height(bottomInnerPadding))

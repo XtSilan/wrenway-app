@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ContactPage
 import androidx.compose.material.icons.filled.Palette
@@ -157,6 +158,29 @@ fun SettingPagerMaterial(
                                 Icon(
                                     Icons.Filled.ContactPage,
                                     stringResource(id = R.string.about)
+                                )
+                            },
+                        )
+                    }
+                )
+            )
+            SegmentedColumn(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                content = listOf(
+                    {
+                        SegmentedListItem(
+                            onClick = actions.onLogout,
+                            headlineContent = {
+                                Text(
+                                    text = stringResource(id = R.string.settings_logout),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            },
+                            leadingContent = {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.Logout,
+                                    stringResource(id = R.string.settings_logout),
+                                    tint = MaterialTheme.colorScheme.error,
                                 )
                             },
                         )

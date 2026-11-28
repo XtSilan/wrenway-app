@@ -88,7 +88,6 @@ private fun SubscriptionDetailMiuix(subscription: Subscription) {
     val copiedText = stringResource(R.string.link_copied)
     val tone = subscriptionTone(subscription)
     val progress = subscriptionProgress(subscription)
-    val hasLimit = subscription.hasTraffic && subscription.traffic.limitBytes != null
 
     val trackColor = colorScheme.secondaryContainer
     val fillColor = when (tone) {
@@ -150,21 +149,22 @@ private fun SubscriptionDetailMiuix(subscription: Subscription) {
                 }
                 if (subscription.hasTraffic) {
                     Spacer(Modifier.height(10.dp))
-                    LinearProgressIndicator(
-                        progress = {
-                            when {
-                                progress != null -> progress
-                                hasLimit -> 0f
-                                else -> 1f
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                            foregroundColor = if (progress != null || hasLimit) fillColor else fillColor.copy(alpha = 0.25f),
-                            backgroundColor = trackColor,
-                        ),
-                        height = 4.dp,
-                    )
+                    if (progress != null) {
+                        LinearProgressIndicator(
+                            progress = progress,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                                foregroundColor = fillColor,
+                                backgroundColor = trackColor,
+                            ),
+                            height = 4.dp,
+                        )
+                    } else if (tone != UsageTone.DISABLED) {
+                        UnlimitedTrafficBar(
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 4.dp,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
                 MiuixText(
@@ -246,7 +246,6 @@ private fun SubscriptionDetailMaterial(subscription: Subscription, onDismiss: ()
     val copiedText = stringResource(R.string.link_copied)
     val tone = subscriptionTone(subscription)
     val progress = subscriptionProgress(subscription)
-    val hasLimit = subscription.hasTraffic && subscription.traffic.limitBytes != null
 
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
     val fillColor = when (tone) {
@@ -312,18 +311,19 @@ private fun SubscriptionDetailMaterial(subscription: Subscription, onDismiss: ()
                 }
                 if (subscription.hasTraffic) {
                     Spacer(Modifier.height(10.dp))
-                    androidx.compose.material3.LinearProgressIndicator(
-                        progress = {
-                            when {
-                                progress != null -> progress
-                                hasLimit -> 0f
-                                else -> 1f
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = if (progress != null || hasLimit) fillColor else fillColor.copy(alpha = 0.25f),
-                        trackColor = trackColor,
-                    )
+                    if (progress != null) {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = fillColor,
+                            trackColor = trackColor,
+                        )
+                    } else if (tone != UsageTone.DISABLED) {
+                        UnlimitedTrafficBar(
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 4.dp,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(

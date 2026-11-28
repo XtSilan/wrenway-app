@@ -32,4 +32,5 @@ data class SettingsScreenActions(
     val onSetUiModeIndex: (Int) -> Unit,
     val onOpenAbout: () -> Unit,
     val onSetLanguage: (String) -> Unit,
+    val onLogout: () -> Unit,
 )

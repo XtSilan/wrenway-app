@@ -2,6 +2,7 @@ package com.wrenway.feature.devices
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
@@ -15,12 +16,14 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -57,8 +60,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.wrenway.core.designsystem.theme.isInDarkTheme
 import com.wrenway.core.model.Device
+import com.wrenway.core.model.DeviceStatus
 import kotlinx.coroutines.launch
 
 private val ReorderSpring = spring<Float>(stiffness = Spring.StiffnessMediumLow)
@@ -121,6 +124,11 @@ fun DevicesMaterial(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (state.loadedOnce && state.devices.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        DeviceListEmptyStateMaterial()
+                    }
+                }
                 itemsIndexed(state.devices, key = { _, device -> device.id }) { index, device ->
                     DeviceCardMaterial(
                         device = device,
@@ -137,6 +145,29 @@ fun DevicesMaterial(
 }
 
 @Composable
+private fun DeviceListEmptyStateMaterial() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 72.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.devices_empty),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.devices_empty_hint),
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
 private fun LazyGridItemScope.DeviceCardMaterial(
     device: Device,
     index: Int,
@@ -146,7 +177,7 @@ private fun LazyGridItemScope.DeviceCardMaterial(
     onMove: (Int, Int) -> Unit,
 ) {
     var dragging by remember { mutableStateOf(false) }
-    val translation = remember { Animatable(Offset.Zero) }
+    val translation = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val scope = rememberCoroutineScope()
     val scale by animateFloatAsState(
         targetValue = if (dragging) 1.04f else 1f,
@@ -156,8 +187,6 @@ private fun LazyGridItemScope.DeviceCardMaterial(
     val haptic = LocalHapticFeedback.current
     val spacingPx = with(LocalDensity.current) { 12.dp.toPx() }
     val icon = rememberDeviceIcon(device)
-    val linuxIcon = DeviceIcons.isLinux(device)
-    val iconTint = if (isInDarkTheme() && linuxIcon) MaterialTheme.colorScheme.onSurface else null
 
     Card(
         modifier = Modifier
@@ -173,6 +202,7 @@ private fun LazyGridItemScope.DeviceCardMaterial(
                 translationY = translation.value.y
                 scaleX = scale
                 scaleY = scale
+                alpha = if (device.status == DeviceStatus.OFFLINE) 0.47f else 1f
             }
             .reorderableDeviceCard(
                 deviceId = device.id,
@@ -198,12 +228,10 @@ private fun LazyGridItemScope.DeviceCardMaterial(
         ),
     ) {
         Box(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-            DeviceIcon(
+            DeviceCardIcon(
+                device = device,
                 bitmap = icon,
-                tint = iconTint,
-                modifier = Modifier
-                    .size(30.dp)
-                    .align(Alignment.TopStart),
+                modifier = Modifier.align(Alignment.TopStart),
             )
             Column(modifier = Modifier.align(Alignment.BottomStart)) {
                 Text(

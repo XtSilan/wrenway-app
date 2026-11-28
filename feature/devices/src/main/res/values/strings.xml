@@ -1,6 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="devices_title">Devices</string>
+    <string name="devices_loading">Loading devices…</string>
+    <string name="devices_empty">No devices yet</string>
+    <string name="devices_empty_hint">Tap + in the top right to add a device</string>
     <string name="pull_pulling">Pull to refresh</string>
     <string name="pull_released">Release to refresh</string>
     <string name="pull_complete">Refresh complete</string>
@@ -46,7 +49,10 @@
     <string name="custom">Custom</string>
     <string name="upload_limit">Upload limit</string>
     <string name="download_limit">Download limit</string>
-    <string name="no_speed_limit">No limit</string>
+    <string name="no_speed_limit">No speed limit</string>
+    <string name="no_speed_limit_summary">Disables upload and download speed limits</string>
+    <string name="speed_limit">Speed limit</string>
+    <string name="speed_limit_summary">Set upload and download speed caps</string>
     <string name="creating">Creating…</string>
     <string name="create_subscription">Create</string>
     <string name="subscription_detail">Subscription details</string>

@@ -1,6 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="devices_title">设备</string>
+    <string name="devices_loading">正在加载设备…</string>
+    <string name="devices_empty">还没有设备</string>
+    <string name="devices_empty_hint">点击右上角 + 添加设备</string>
     <string name="pull_pulling">下拉刷新</string>
     <string name="pull_released">松开刷新</string>
     <string name="pull_complete">刷新完成</string>
@@ -47,6 +50,9 @@
     <string name="upload_limit">上传限速</string>
     <string name="download_limit">下载限速</string>
     <string name="no_speed_limit">不限速</string>
+    <string name="no_speed_limit_summary">开启后将不限制上传和下载速度</string>
+    <string name="speed_limit">限速</string>
+    <string name="speed_limit_summary">开启后可设置上传和下载速度上限</string>
     <string name="creating">创建中…</string>
     <string name="create_subscription">完成创建</string>
     <string name="subscription_detail">订阅详情</string>

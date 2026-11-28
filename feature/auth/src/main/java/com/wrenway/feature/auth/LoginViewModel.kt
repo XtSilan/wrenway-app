@@ -3,8 +3,8 @@ package com.wrenway.feature.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wrenway.core.auth.CaptchaChallenge
+import com.wrenway.core.auth.CaptchaRetry
 import com.wrenway.core.data.WrenwayGraph
-import com.wrenway.core.network.ApiException
 import com.wrenway.core.network.CaptchaPayload
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +16,9 @@ import kotlinx.coroutines.launch
 class LoginViewModel : ViewModel() {
     private val auth = WrenwayGraph.container.authManager
     private val captchaCoordinator = WrenwayGraph.container.captchaCoordinator
+    private val captchaRetry = CaptchaRetry(captchaCoordinator) {
+        runCatching { auth.captchaConfig() }.getOrNull()
+    }
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
@@ -48,31 +51,12 @@ class LoginViewModel : ViewModel() {
         _uiState.update { it.copy(mode = mode, error = null, info = null) }
     }
 
-    /**
-     * Runs an authentication call and, when the control plane answers 428,
-     * shows the Geetest dialog and retries once with the collected payload.
-     */
-    private suspend fun <T> withCaptchaRetry(block: suspend (CaptchaPayload?) -> T): T {
-        return try {
-            block(null)
-        } catch (error: ApiException) {
-            if (!error.captchaRequired) throw error
-            val config = runCatching { auth.captchaConfig() }.getOrNull()
-            if (config == null || !config.enabled || config.captchaId.isBlank()) {
-                throw IllegalStateException("行为验证未配置，请联系管理员")
-            }
-            val payload = captchaCoordinator.request(error.scene ?: "", config.captchaId)
-                ?: throw IllegalStateException("已取消行为验证")
-            block(payload)
-        }
-    }
-
     fun login(identifier: String, password: String, onSuccess: () -> Unit) {
         if (_uiState.value.loading) return
         viewModelScope.launch {
             _uiState.update { it.copy(loading = true, error = null, info = null) }
             try {
-                withCaptchaRetry { captcha ->
+                captchaRetry.run { captcha ->
                     auth.login(identifier, password, captcha)
                 }
                 _uiState.update { it.copy(loading = false) }
@@ -100,7 +84,7 @@ class LoginViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(loading = true, error = null, info = null) }
             try {
-                withCaptchaRetry { captcha ->
+                captchaRetry.run { captcha ->
                     auth.register(
                         email = email,
                         password = password,
@@ -127,7 +111,7 @@ class LoginViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(sendingCode = true, error = null, info = null) }
             try {
-                withCaptchaRetry { captcha ->
+                captchaRetry.run { captcha ->
                     auth.sendEmailCode(email, purpose, captcha)
                 }
                 _uiState.update { it.copy(sendingCode = false, info = "验证码已发送") }
@@ -151,10 +135,14 @@ class LoginViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(loading = true, error = null, info = null) }
             try {
-                withCaptchaRetry { captcha ->
-                    val token = auth.verifyResetCode(email, code, captcha)
-                    auth.resetPassword(email, token, newPassword, captcha)
-                }
+                resetPasswordWithFreshCaptcha(
+                    retry = captchaRetry,
+                    email = email,
+                    code = code,
+                    newPassword = newPassword,
+                    verify = auth::verifyResetCode,
+                    reset = auth::resetPassword,
+                )
                 _uiState.update {
                     it.copy(
                         loading = false,
@@ -172,4 +160,21 @@ class LoginViewModel : ViewModel() {
             }
         }
     }
+}
+
+/**
+ * Verifying the code and resetting the password are two separate server calls.
+ * Each Geetest payload is single-use (the server rejects replayed lot numbers),
+ * so both steps must obtain their own challenge.
+ */
+internal suspend fun resetPasswordWithFreshCaptcha(
+    retry: CaptchaRetry,
+    email: String,
+    code: String,
+    newPassword: String,
+    verify: suspend (String, String, CaptchaPayload?) -> String,
+    reset: suspend (String, String, String, CaptchaPayload?) -> Unit,
+) {
+    val token = retry.run { captcha -> verify(email, code, captcha) }
+    retry.run { captcha -> reset(email, token, newPassword, captcha) }
 }
