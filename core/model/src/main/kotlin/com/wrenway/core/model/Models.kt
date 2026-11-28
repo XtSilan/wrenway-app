@@ -71,6 +71,7 @@ data class Subscription(
     val deviceName: String,
     val tags: List<String>,
     val traffic: TrafficUsage,
+    val hasTraffic: Boolean = true,
     val uploadLimitBps: Long?,
     val downloadLimitBps: Long?,
     val subscriptionUrl: String,

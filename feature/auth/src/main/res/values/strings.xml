@@ -20,4 +20,10 @@
     <string name="send_code">Send code</string>
     <string name="code_sent">Code sent</string>
     <string name="loading">Please wait…</string>
+    <string name="login_divider_or">or</string>
+    <string name="captcha_close">Close</string>
+    <string name="captcha_invalid_result">Invalid captcha result, please retry</string>
+    <string name="captcha_script_failed">Captcha script failed to load, check your network</string>
+    <string name="captcha_widget_failed">Captcha failed to load, please retry</string>
+    <string name="captcha_failed">Captcha verification failed, please retry</string>
 </resources>

@@ -18,13 +18,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -46,7 +46,13 @@ import com.wrenway.core.model.Subscription
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Copy
+import top.yukonga.miuix.kmp.icon.extended.Link
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
@@ -80,6 +86,18 @@ private fun SubscriptionDetailMiuix(subscription: Subscription) {
     val url = subscription.subscriptionUrl
     val qr = remember(url) { if (url.isBlank()) null else qrBitmap(url, 560) }
     val copiedText = stringResource(R.string.link_copied)
+    val tone = subscriptionTone(subscription)
+    val progress = subscriptionProgress(subscription)
+    val hasLimit = subscription.hasTraffic && subscription.traffic.limitBytes != null
+
+    val trackColor = colorScheme.secondaryContainer
+    val fillColor = when (tone) {
+        UsageTone.NORMAL -> colorScheme.primary
+        UsageTone.WARNING -> UsageWarningColor
+        UsageTone.ALERT -> UsageAlertColor
+        UsageTone.DISABLED -> colorScheme.onSurfaceVariantSummary.copy(alpha = 0.4f)
+        UsageTone.NONE -> colorScheme.primary.copy(alpha = 0.25f)
+    }
 
     Column(
         modifier = Modifier
@@ -91,18 +109,23 @@ private fun SubscriptionDetailMiuix(subscription: Subscription) {
             Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         MiuixText(
                             text = stringResource(R.string.used_traffic),
                             fontSize = 11.sp,
                             color = colorScheme.onSurfaceVariantSummary,
                         )
+                        Spacer(Modifier.height(2.dp))
                         MiuixText(
-                            text = formatBytes(subscription.traffic.usedBytes),
+                            text = if (subscription.hasTraffic) {
+                                formatBytes(subscription.traffic.usedBytes)
+                            } else {
+                                stringResource(R.string.no_traffic_data)
+                            },
                             fontSize = 20.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface,
                         )
                     }
@@ -112,15 +135,38 @@ private fun SubscriptionDetailMiuix(subscription: Subscription) {
                             fontSize = 11.sp,
                             color = colorScheme.onSurfaceVariantSummary,
                         )
+                        Spacer(Modifier.height(2.dp))
                         MiuixText(
-                            text = formatLimit(subscription.traffic.limitBytes),
+                            text = if (subscription.hasTraffic) {
+                                formatLimit(subscription.traffic.limitBytes)
+                            } else {
+                                "—"
+                            },
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = colorScheme.onSurface,
                         )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                if (subscription.hasTraffic) {
+                    Spacer(Modifier.height(10.dp))
+                    LinearProgressIndicator(
+                        progress = {
+                            when {
+                                progress != null -> progress
+                                hasLimit -> 0f
+                                else -> 1f
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                            foregroundColor = if (progress != null || hasLimit) fillColor else fillColor.copy(alpha = 0.25f),
+                            backgroundColor = trackColor,
+                        ),
+                        height = 4.dp,
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
                 MiuixText(
                     text = "${subscription.boundDevice} · ${subscription.deviceName}",
                     fontSize = 10.sp,
@@ -138,18 +184,39 @@ private fun SubscriptionDetailMiuix(subscription: Subscription) {
         )
         Spacer(Modifier.height(10.dp))
         if (url.isNotBlank()) {
-            MiuixText(
-                text = url,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { copyLink(context, url, copiedText) },
-                fontSize = 10.sp,
-                color = colorScheme.primary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = MiuixIcons.Link,
+                        contentDescription = null,
+                        tint = colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    MiuixText(
+                        text = url,
+                        modifier = Modifier.weight(1f),
+                        fontSize = 10.sp,
+                        color = colorScheme.onSurfaceVariantSummary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Icon(
+                        imageVector = MiuixIcons.Copy,
+                        contentDescription = stringResource(R.string.copy_link),
+                        tint = colorScheme.primary,
+                        modifier = Modifier
+                            .size(16.dp)
+                            .clickable { copyLink(context, url, copiedText) },
+                    )
+                    Spacer(Modifier.width(4.dp))
+                }
+            }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(
                 onClick = { if (url.isNotBlank()) copyLink(context, url, copiedText) },
@@ -177,6 +244,18 @@ private fun SubscriptionDetailMaterial(subscription: Subscription, onDismiss: ()
     val url = subscription.subscriptionUrl
     val qr = remember(url) { if (url.isBlank()) null else qrBitmap(url, 560) }
     val copiedText = stringResource(R.string.link_copied)
+    val tone = subscriptionTone(subscription)
+    val progress = subscriptionProgress(subscription)
+    val hasLimit = subscription.hasTraffic && subscription.traffic.limitBytes != null
+
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val fillColor = when (tone) {
+        UsageTone.NORMAL -> MaterialTheme.colorScheme.primary
+        UsageTone.WARNING -> UsageWarningColor
+        UsageTone.ALERT -> UsageAlertColor
+        UsageTone.DISABLED -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+        UsageTone.NONE -> MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+    }
 
     Column(
         modifier = Modifier
@@ -194,18 +273,23 @@ private fun SubscriptionDetailMaterial(subscription: Subscription, onDismiss: ()
             Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.used_traffic),
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Spacer(Modifier.height(2.dp))
                         Text(
-                            text = formatBytes(subscription.traffic.usedBytes),
+                            text = if (subscription.hasTraffic) {
+                                formatBytes(subscription.traffic.usedBytes)
+                            } else {
+                                stringResource(R.string.no_traffic_data)
+                            },
                             fontSize = 20.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                     Column(horizontalAlignment = Alignment.End) {
@@ -214,14 +298,34 @@ private fun SubscriptionDetailMaterial(subscription: Subscription, onDismiss: ()
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Spacer(Modifier.height(2.dp))
                         Text(
-                            text = formatLimit(subscription.traffic.limitBytes),
+                            text = if (subscription.hasTraffic) {
+                                formatLimit(subscription.traffic.limitBytes)
+                            } else {
+                                "—"
+                            },
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                         )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                if (subscription.hasTraffic) {
+                    Spacer(Modifier.height(10.dp))
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = {
+                            when {
+                                progress != null -> progress
+                                hasLimit -> 0f
+                                else -> 1f
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = if (progress != null || hasLimit) fillColor else fillColor.copy(alpha = 0.25f),
+                        trackColor = trackColor,
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
                 Text(
                     text = "${subscription.boundDevice} · ${subscription.deviceName}",
                     fontSize = 10.sp,
@@ -238,20 +342,25 @@ private fun SubscriptionDetailMaterial(subscription: Subscription, onDismiss: ()
         )
         Spacer(Modifier.height(10.dp))
         if (url.isNotBlank()) {
-            Text(
-                text = url,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { copyLink(context, url, copiedText) },
-                fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            androidx.compose.material3.Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = url,
+                        modifier = Modifier.weight(1f),
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(
+            androidx.compose.material3.OutlinedButton(
                 onClick = { if (url.isNotBlank()) copyLink(context, url, copiedText) },
                 modifier = Modifier.weight(1f),
                 enabled = url.isNotBlank(),

@@ -3,6 +3,7 @@ package com.wrenway.feature.devices
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -22,10 +23,13 @@ import kotlin.math.roundToInt
 
 /**
  * Tap opens the device, long press + release opens the action menu, and long press + drag
- * reorders the two-column grid. The drag threshold is one full cell, so a short jitter still
- * reads as a long-press menu instead of a reorder.
+ * reorders the two-column grid.
+ *
+ * The accumulated offset stays continuous across swaps: when the card moves to a new slot,
+ * the offset is corrected by that slot's pixel delta so the card never visually jumps. A
+ * short jitter below [menuThreshold] still reads as a long-press menu instead of a reorder.
  */
-@androidx.compose.runtime.Composable
+@Composable
 fun Modifier.reorderableDeviceCard(
     deviceId: String,
     index: Int,
@@ -74,23 +78,29 @@ fun Modifier.reorderableDeviceCard(
                     val target = (currentIndex + colShift + rowShift * 2)
                         .coerceIn(0, (currentCount - 1).coerceAtLeast(0))
                     if (target != currentIndex) {
+                        val fromCol = currentIndex % 2
+                        val fromRow = currentIndex / 2
+                        val toCol = target % 2
+                        val toRow = target / 2
                         onMove(currentIndex, target)
-                        dragOffset = Offset.Zero
-                        onDragOffsetChange(Offset.Zero)
-                    } else {
-                        onDragOffsetChange(dragOffset)
+                        // Keep the visual position continuous: the slot changed, so the
+                        // accumulated offset must shrink by the slot's pixel delta.
+                        dragOffset -= Offset(
+                            x = (toCol - fromCol) * cellWidth,
+                            y = (toRow - fromRow) * cellHeight,
+                        )
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                     }
+                    onDragOffsetChange(dragOffset)
                 },
                 onDragEnd = {
                     onDraggingChange(false)
-                    onDragOffsetChange(Offset.Zero)
                     if (totalDrag < menuThreshold) {
                         onLongPressMenu()
                     }
                 },
                 onDragCancel = {
                     onDraggingChange(false)
-                    onDragOffsetChange(Offset.Zero)
                 },
             )
         }

@@ -19,6 +19,7 @@ data class LoginActions(
 fun LoginScreen(onLoggedIn: () -> Unit) {
     val viewModel = viewModel<LoginViewModel>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val challenge by viewModel.captchaChallenge.collectAsStateWithLifecycle()
     val actions = LoginActions(
         onModeChange = viewModel::setMode,
         onLogin = { email, password -> viewModel.login(email, password, onLoggedIn) },
@@ -33,5 +34,8 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
     when (LocalUiMode.current) {
         UiMode.Miuix -> LoginMiuix(state, actions)
         UiMode.Material -> LoginMaterial(state, actions)
+    }
+    challenge?.let {
+        CaptchaDialog(challenge = it, onResult = viewModel::completeCaptcha)
     }
 }

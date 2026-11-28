@@ -37,5 +37,5 @@ sealed interface Route : NavKey, Parcelable {
 
     @Parcelize
     @Serializable
-    data class DeviceDetail(val deviceId: String) : Route
+    data class DeviceDetail(val deviceId: String, val deviceTitle: String) : Route
 }

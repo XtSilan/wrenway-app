@@ -2,6 +2,7 @@ package com.wrenway.core.data
 
 import android.content.Context
 import com.wrenway.core.auth.AuthManager
+import com.wrenway.core.auth.CaptchaCoordinator
 import com.wrenway.core.auth.EncryptedTokenStore
 import com.wrenway.core.auth.TokenStore
 import com.wrenway.core.network.ApiConfig
@@ -19,6 +20,7 @@ class WrenwayContainer(
     val authManager = AuthManager(tokenStore, publicApi)
     private val authenticatedApi = createWrenwayApi(ApiConfig.BASE_URL, authManager)
     val repository = WrenwayRepository(authenticatedApi, publicApi, authManager)
+    val captchaCoordinator = CaptchaCoordinator()
     private val appUpdater = AppUpdater(appContext)
     val updateRepository = AppUpdateRepository(publicApi, appUpdater, currentVersionCode)
 }

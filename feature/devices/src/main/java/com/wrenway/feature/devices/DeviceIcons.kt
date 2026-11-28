@@ -13,10 +13,23 @@ import com.wrenway.core.model.Device
 object DeviceIcons {
     private val cache = mutableMapOf<String, Bitmap>()
 
-    fun assetFor(device: Device): String {
+    private val LINUX_HINTS = listOf(
+        "linux", "ubuntu", "debian", "centos", "fedora", "arch", "opensuse",
+        "alpine", "raspbian", "raspberry", "openwrt", "istoreos", "wsl", "vm",
+        "server", "nas", "docker", "kali", "gentoo", "mint",
+    )
+    private val WINDOWS_HINTS = listOf("windows", "win", "desktop", "laptop", "msi", "pc")
+
+    fun isLinux(device: Device): Boolean {
         val hint = "${device.kind} ${device.hostname} ${device.agentName}".lowercase()
-        return if (hint.contains("linux")) "device-icons/linux.svg" else "device-icons/windows.svg"
+        if (LINUX_HINTS.any { hint.contains(it) }) return true
+        if (WINDOWS_HINTS.any { hint.contains(it) }) return false
+        // No hint: agents default to Windows unless the kind field says otherwise.
+        return false
     }
+
+    fun assetFor(device: Device): String =
+        if (isLinux(device)) "device-icons/linux.svg" else "device-icons/windows.svg"
 
     fun load(context: Context, asset: String, sizePx: Int): Bitmap? {
         val key = "$asset@$sizePx"

@@ -2,7 +2,10 @@ package com.wrenway.feature.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.wrenway.core.auth.CaptchaChallenge
 import com.wrenway.core.data.WrenwayGraph
+import com.wrenway.core.network.ApiException
+import com.wrenway.core.network.CaptchaPayload
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,8 +15,16 @@ import kotlinx.coroutines.launch
 
 class LoginViewModel : ViewModel() {
     private val auth = WrenwayGraph.container.authManager
+    private val captchaCoordinator = WrenwayGraph.container.captchaCoordinator
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+
+    /** Non-null while the Geetest dialog must be shown. */
+    val captchaChallenge: StateFlow<CaptchaChallenge?> = captchaCoordinator.challenge
+
+    fun completeCaptcha(payload: CaptchaPayload?) {
+        captchaCoordinator.complete(payload)
+    }
 
     init {
         loadRuntime()
@@ -37,12 +48,33 @@ class LoginViewModel : ViewModel() {
         _uiState.update { it.copy(mode = mode, error = null, info = null) }
     }
 
+    /**
+     * Runs an authentication call and, when the control plane answers 428,
+     * shows the Geetest dialog and retries once with the collected payload.
+     */
+    private suspend fun <T> withCaptchaRetry(block: suspend (CaptchaPayload?) -> T): T {
+        return try {
+            block(null)
+        } catch (error: ApiException) {
+            if (!error.captchaRequired) throw error
+            val config = runCatching { auth.captchaConfig() }.getOrNull()
+            if (config == null || !config.enabled || config.captchaId.isBlank()) {
+                throw IllegalStateException("行为验证未配置，请联系管理员")
+            }
+            val payload = captchaCoordinator.request(error.scene ?: "", config.captchaId)
+                ?: throw IllegalStateException("已取消行为验证")
+            block(payload)
+        }
+    }
+
     fun login(identifier: String, password: String, onSuccess: () -> Unit) {
         if (_uiState.value.loading) return
         viewModelScope.launch {
             _uiState.update { it.copy(loading = true, error = null, info = null) }
             try {
-                auth.login(identifier, password)
+                withCaptchaRetry { captcha ->
+                    auth.login(identifier, password, captcha)
+                }
                 _uiState.update { it.copy(loading = false) }
                 onSuccess()
             } catch (error: CancellationException) {
@@ -68,13 +100,16 @@ class LoginViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(loading = true, error = null, info = null) }
             try {
-                auth.register(
-                    email = email,
-                    password = password,
-                    username = username.takeIf { it.isNotBlank() },
-                    phone = phone.takeIf { it.isNotBlank() },
-                    emailCode = emailCode.takeIf { it.isNotBlank() },
-                )
+                withCaptchaRetry { captcha ->
+                    auth.register(
+                        email = email,
+                        password = password,
+                        username = username.takeIf { it.isNotBlank() },
+                        phone = phone.takeIf { it.isNotBlank() },
+                        emailCode = emailCode.takeIf { it.isNotBlank() },
+                        captcha = captcha,
+                    )
+                }
                 _uiState.update { it.copy(loading = false) }
                 onSuccess()
             } catch (error: CancellationException) {
@@ -92,7 +127,9 @@ class LoginViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(sendingCode = true, error = null, info = null) }
             try {
-                auth.sendEmailCode(email, purpose)
+                withCaptchaRetry { captcha ->
+                    auth.sendEmailCode(email, purpose, captcha)
+                }
                 _uiState.update { it.copy(sendingCode = false, info = "验证码已发送") }
             } catch (error: CancellationException) {
                 throw error
@@ -114,8 +151,10 @@ class LoginViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(loading = true, error = null, info = null) }
             try {
-                val token = auth.verifyResetCode(email, code)
-                auth.resetPassword(email, token, newPassword)
+                withCaptchaRetry { captcha ->
+                    val token = auth.verifyResetCode(email, code, captcha)
+                    auth.resetPassword(email, token, newPassword, captcha)
+                }
                 _uiState.update {
                     it.copy(
                         loading = false,

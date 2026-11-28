@@ -20,9 +20,9 @@ import com.wrenway.core.model.Device
 fun DevicePager(
     bottomInnerPadding: Dp,
     isCurrentPage: Boolean,
-    onOpenDevice: (String) -> Unit,
+    onOpenDevice: (Device) -> Unit,
+    viewModel: DevicesViewModel = viewModel<DevicesViewModel>(),
 ) {
-    val viewModel = viewModel<DevicesViewModel>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(isCurrentPage) {
@@ -83,7 +83,9 @@ fun DevicePager(
             bottomInnerPadding = bottomInnerPadding,
             onRefresh = viewModel::refresh,
             onAddDevice = { showAddDevice = true },
-            onOpenDevice = onOpenDevice,
+            onOpenDevice = { deviceId ->
+                state.devices.firstOrNull { it.id == deviceId }?.let(onOpenDevice)
+            },
             onLongPressDevice = { menuDeviceId = it.id },
             onMoveDevice = viewModel::moveDevice,
         )
@@ -93,7 +95,9 @@ fun DevicePager(
             bottomInnerPadding = bottomInnerPadding,
             onRefresh = viewModel::refresh,
             onAddDevice = { showAddDevice = true },
-            onOpenDevice = onOpenDevice,
+            onOpenDevice = { deviceId ->
+                state.devices.firstOrNull { it.id == deviceId }?.let(onOpenDevice)
+            },
             onLongPressDevice = { menuDeviceId = it.id },
             onMoveDevice = viewModel::moveDevice,
         )

@@ -175,6 +175,7 @@ private fun SubscriptionDto.toSubscription(): Subscription {
         deviceName = deviceName.orEmpty(),
         tags = tags,
         traffic = usage,
+        hasTraffic = traffic != null,
         uploadLimitBps = uploadLimitBps,
         downloadLimitBps = downloadLimitBps,
         subscriptionUrl = subscriptionUrl.orEmpty(),

@@ -78,4 +78,16 @@
     <string name="subscription_suspended">Suspended</string>
     <string name="subscription_paused">Paused</string>
     <string name="subscription_expired">Expired</string>
+    <string name="detail_loading">Loading…</string>
+    <string name="usage_title">Usage</string>
+    <string name="usage_24h">24 hours</string>
+    <string name="usage_7d">7 days</string>
+    <string name="usage_30d">30 days</string>
+    <string name="usage_download">Download</string>
+    <string name="usage_upload">Upload</string>
+    <string name="subscriptions_manage">Subscriptions</string>
+    <string name="subscriptions_count">%1$d in total</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="no_traffic_data">No traffic data</string>
 </resources>

@@ -59,6 +59,7 @@ import com.wrenway.app.ui.screen.about.AboutScreen
 import com.wrenway.app.ui.screen.colorpalette.ColorPaletteScreen
 import com.wrenway.feature.devices.DeviceDetailScreen
 import com.wrenway.feature.devices.DevicePager
+import com.wrenway.feature.devices.DevicesViewModel
 import com.wrenway.app.ui.screen.home.HomePager
 import com.wrenway.app.ui.screen.permission.PermissionScreen
 import com.wrenway.app.ui.screen.settings.SettingPager
@@ -158,11 +159,13 @@ class MainActivity : ComponentActivity() {
                         } else {
                             NavSwipeDirection.None
                         }
+                        val devicesViewModel = viewModel<DevicesViewModel>()
                         val mainScreenEntry = @Composable {
                             MainScreen(
                                 initialPage = selectedMainPage,
                                 pagerInterceptionMode = uiState.pagerInterceptionMode,
                                 onPageChanged = viewModel::setSelectedMainPage,
+                                devicesViewModel = devicesViewModel,
                             )
                         }
 
@@ -181,7 +184,9 @@ class MainActivity : ComponentActivity() {
                                 entry<Route.DeviceDetail>(swipeDismiss = swipeDismiss) { key ->
                                     DeviceDetailScreen(
                                         deviceId = key.deviceId,
+                                        deviceTitle = key.deviceTitle,
                                         onBack = { navigator.pop() },
+                                        viewModel = devicesViewModel,
                                     )
                                 }
                                 entry<Route.Home>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
@@ -215,6 +220,7 @@ fun MainScreen(
     initialPage: Int = 0,
     pagerInterceptionMode: Int = PagerInterceptionMode.CrossAxisInterceptor.ordinal,
     onPageChanged: (Int) -> Unit = {},
+    devicesViewModel: DevicesViewModel? = null,
 ) {
     val navController = LocalNavigator.current
     val enableBlur = LocalEnableBlur.current
@@ -282,8 +288,14 @@ fun MainScreen(
                         1 -> if (isCurrentPage || contentReady) DevicePager(
                             bottomInnerPadding = bottomInnerPadding,
                             isCurrentPage = isCurrentPage,
-                            onOpenDevice = { deviceId ->
-                                navController.push(Route.DeviceDetail(deviceId))
+                            viewModel = devicesViewModel,
+                            onOpenDevice = { device ->
+                                navController.push(
+                                    Route.DeviceDetail(
+                                        deviceId = device.id,
+                                        deviceTitle = device.agentName.ifBlank { device.name },
+                                    ),
+                                )
                             },
                         )
                         2 -> if (isCurrentPage || contentReady) SettingPager(navController, bottomInnerPadding)

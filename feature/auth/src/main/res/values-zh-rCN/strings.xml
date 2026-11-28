@@ -20,4 +20,10 @@
     <string name="send_code">发送验证码</string>
     <string name="code_sent">验证码已发送</string>
     <string name="loading">处理中…</string>
+    <string name="login_divider_or">或</string>
+    <string name="captcha_close">关闭</string>
+    <string name="captcha_invalid_result">行为验证结果无效，请重试</string>
+    <string name="captcha_script_failed">行为验证脚本加载失败，请检查网络</string>
+    <string name="captcha_widget_failed">行为验证加载失败，请重试</string>
+    <string name="captcha_failed">行为验证失败，请重试</string>
 </resources>

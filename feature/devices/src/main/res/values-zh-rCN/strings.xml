@@ -78,4 +78,16 @@
     <string name="subscription_suspended">已暂停</string>
     <string name="subscription_paused">已挂起</string>
     <string name="subscription_expired">已过期</string>
+    <string name="detail_loading">正在加载</string>
+    <string name="usage_title">使用情况</string>
+    <string name="usage_24h">近 24 小时</string>
+    <string name="usage_7d">近 7 天</string>
+    <string name="usage_30d">近 30 天</string>
+    <string name="usage_download">下载</string>
+    <string name="usage_upload">上传</string>
+    <string name="subscriptions_manage">订阅管理</string>
+    <string name="subscriptions_count">共 %1$d 个订阅</string>
+    <string name="copy">复制</string>
+    <string name="copied">已复制</string>
+    <string name="no_traffic_data">暂无流量数据</string>
 </resources>

@@ -365,20 +365,12 @@ private fun AboutContent(
                         iconY = y + size.height
                     },
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Color.White),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
-                        painter = painterResource(id = R.drawable.wren_logo),
-                        contentDescription = null,
-                        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                    )
-                }
+                Image(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
+                    painter = painterResource(id = R.drawable.wren_logo),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                )
             }
             Text(
                 modifier = Modifier

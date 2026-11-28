@@ -1,5 +1,9 @@
 package com.wrenway.feature.devices
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +21,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -37,14 +42,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +59,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wrenway.core.designsystem.theme.isInDarkTheme
 import com.wrenway.core.model.Device
+import kotlinx.coroutines.launch
+
+private val ReorderSpring = spring<Float>(stiffness = Spring.StiffnessMediumLow)
+private val SnapBackSpring = spring<Offset>(stiffness = Spring.StiffnessMedium)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -127,7 +137,7 @@ fun DevicesMaterial(
 }
 
 @Composable
-private fun DeviceCardMaterial(
+private fun LazyGridItemScope.DeviceCardMaterial(
     device: Device,
     index: Int,
     itemCount: Int,
@@ -136,24 +146,33 @@ private fun DeviceCardMaterial(
     onMove: (Int, Int) -> Unit,
 ) {
     var dragging by remember { mutableStateOf(false) }
-    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    val translation = remember { Animatable(Offset.Zero) }
+    val scope = rememberCoroutineScope()
+    val scale by animateFloatAsState(
+        targetValue = if (dragging) 1.04f else 1f,
+        animationSpec = ReorderSpring,
+        label = "device-card-scale",
+    )
     val haptic = LocalHapticFeedback.current
     val spacingPx = with(LocalDensity.current) { 12.dp.toPx() }
     val icon = rememberDeviceIcon(device)
-    val linuxIcon = DeviceIcons.assetFor(device).endsWith("linux.svg")
+    val linuxIcon = DeviceIcons.isLinux(device)
     val iconTint = if (isInDarkTheme() && linuxIcon) MaterialTheme.colorScheme.onSurface else null
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(521f / 375f)
+            .animateItem(
+                placementSpec = if (dragging) null else androidx.compose.animation.core.spring(
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
+            )
             .graphicsLayer {
-                translationX = dragOffset.x
-                translationY = dragOffset.y
-                if (dragging) {
-                    scaleX = 1.03f
-                    scaleY = 1.03f
-                }
+                translationX = translation.value.x
+                translationY = translation.value.y
+                scaleX = scale
+                scaleY = scale
             }
             .reorderableDeviceCard(
                 deviceId = device.id,
@@ -164,8 +183,15 @@ private fun DeviceCardMaterial(
                 onOpen = onOpen,
                 onLongPressMenu = onLongPress,
                 onMove = onMove,
-                onDraggingChange = { dragging = it },
-                onDragOffsetChange = { dragOffset = it },
+                onDraggingChange = { active ->
+                    dragging = active
+                    if (!active) {
+                        scope.launch { translation.animateTo(Offset.Zero, SnapBackSpring) }
+                    }
+                },
+                onDragOffsetChange = { offset ->
+                    scope.launch { translation.snapTo(offset) }
+                },
             ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
