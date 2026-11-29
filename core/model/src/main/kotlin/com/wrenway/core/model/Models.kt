@@ -20,6 +20,7 @@ data class Device(
     val agentVersion: String = "",
     val latestAgentVersion: String = "",
     val subscriptionUrl: String = "",
+    val platform: String = "",
 )
 
 data class TrafficUsage(

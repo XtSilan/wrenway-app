@@ -21,6 +21,11 @@ object DeviceIcons {
     private val WINDOWS_HINTS = listOf("windows", "win", "desktop", "laptop", "msi", "pc")
 
     fun isLinux(device: Device): Boolean {
+        val platform = device.platform.trim().lowercase()
+        if (platform.isNotBlank()) {
+            return platform == "linux" || platform.startsWith("linux-") ||
+                platform.contains("ubuntu") || platform.contains("debian")
+        }
         val hint = "${device.kind} ${device.hostname} ${device.agentName}".lowercase()
         if (LINUX_HINTS.any { hint.contains(it) }) return true
         if (WINDOWS_HINTS.any { hint.contains(it) }) return false
