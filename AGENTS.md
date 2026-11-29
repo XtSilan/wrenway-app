@@ -50,11 +50,11 @@ Wrenway 客户端的 Next 重构版本：
    - 设置里的“检查更新”开关控制自动检查：开 = 启动时检查，关 = 不自动检查。
    - 关于页提供手动“检查更新”；发现新版本后可下载并安装。
    - APK 下载必须校验 SHA-256，安装走 `FileProvider`。
-   - 不在本仓库添加 GitHub Actions；APK 只在本地构建。
+   - GitHub Actions 只在推送 tag 时构建并上传 APK 到 Release，不负责部署。
 
 8. **只动 app。**
    - 不修改控制面、Agent、官网、管理后台、部署脚本。
-   - 不新增 CI workflow。
+   - CI 只做构建、测试和 Release 上传，不做部署。
    - 版本号 `1.1.0` / `10100`，版本规则与 Wrenway 控制面一致：`major*10000 + minor*100 + patch`。
 
 ## 3. 目录与职责
