@@ -117,9 +117,7 @@ class HomeViewModel : ViewModel() {
                     ),
                 )
             }
-            if (checkUpdate) {
-                updateRepository.check(auto = true)
-            }
+            // 自动检查只在进程启动与开关打开时触发，避免首页刷新重复请求 GitHub。
             loadDevices(force = false)
             refreshIpInfo()
         }
