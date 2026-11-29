@@ -22,7 +22,7 @@ Wrenway 客户端的 Next 重构版本：
 
 2. **首页不动。**
    - `app/src/main/java/com/wrenway/app/ui/screen/home` 的布局和内容保持原样。
-   - 仅允许把更新数据源从 GitHub 旧仓库改为 Wrenway `/api/v1/app/latest`。
+   - 仅允许把更新数据源从 GitHub 旧仓库改为 Wrenway `/api/v1/app/latest`；当前 App 更新检查已改为 GitHub Release latest（`XtSilan/wrenway-app`）。
 
 3. **设备卡片只有 3 个元素。**
    - 左上角设备 SVG 图标（Windows / Linux），尺寸小、留边距。
@@ -49,7 +49,9 @@ Wrenway 客户端的 Next 重构版本：
 7. **更新。**
    - 设置里的“检查更新”开关控制自动检查：开 = 启动时检查，关 = 不自动检查。
    - 关于页提供手动“检查更新”；发现新版本后可下载并安装。
+   - 更新检查走 GitHub `releases/latest`，要求仓库为 public、tag 形如 `vX.Y.Z`。
    - APK 下载必须校验 SHA-256，安装走 `FileProvider`。
+   - 更新包生命周期：最多保留一个 APK；点击安装后标记，下次启动自动删除；新版本下载前清理旧包。
    - GitHub Actions 只在推送 tag 时构建并上传 APK 到 Release，不负责部署。
 
 8. **只动 app。**
@@ -113,7 +115,8 @@ Wrenway 客户端的 Next 重构版本：
 
 ### 更新
 
-- `GET /api/v1/app/latest` → `version_name/version_code/notes/apk_url/sha256/size_bytes`。
+- `GET https://api.github.com/repos/XtSilan/wrenway-app/releases/latest` → `tag_name`（`vX.Y.Z`）与 assets（`.apk`、`.apk.sha256`）。
+- 版本号由 tag 计算：`major*10000 + minor*100 + patch`。
 - 自动检查开关：SharedPreferences `settings.check_update`，默认 `true`。
 - 关于页手动检查会忽略“跳过此版本”。
 
@@ -127,7 +130,7 @@ Wrenway 客户端的 Next 重构版本：
    - 相关 UI
 3. 改设备卡片时保持 3 元素、2 列、`521:375` 比例、无彩色状态点。
 4. 改更新逻辑时同时验证：
-   - 开关关闭时不发 `/app/latest`
+   - 开关关闭时不请求 GitHub Release
    - 开关打开时启动检查
    - 关于页手动检查
    - SHA-256 校验与安装

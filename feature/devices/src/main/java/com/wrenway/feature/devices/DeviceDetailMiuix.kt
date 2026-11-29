@@ -155,7 +155,7 @@ private fun DeviceOverviewCardMiuix(device: Device) {
                 }
                 Spacer(Modifier.height(7.dp))
                 Text(
-                    text = device.hostname.ifBlank { device.name },
+                    text = devicePrimaryName(device),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.onSurface,
@@ -164,7 +164,7 @@ private fun DeviceOverviewCardMiuix(device: Device) {
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = device.agentName.ifBlank { stringResource(R.string.not_reported) },
+                    text = deviceSecondaryName(device),
                     fontSize = 12.sp,
                     color = colorScheme.onSurfaceVariantSummary,
                     maxLines = 1,
@@ -302,7 +302,7 @@ private fun UsageCardMiuix() {
                     WindowListPopup(
                         show = rangeMenu,
                         onDismissRequest = { rangeMenu = false },
-                        enableWindowDim = false,
+                        enableWindowDim = true,
                     ) {
                         ListPopupColumn {
                             UsageRange.entries.forEachIndexed { index, option ->

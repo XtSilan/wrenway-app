@@ -177,6 +177,7 @@ data class DeviceDto(
     @SerialName("agent_available") val agentAvailable: Boolean = false,
     @SerialName("subscription_available") val subscriptionAvailable: Boolean = false,
     @SerialName("subscription_error") val subscriptionError: String? = null,
+    @SerialName("subscription_url") val subscriptionUrl: String? = null,
 )
 
 @Serializable

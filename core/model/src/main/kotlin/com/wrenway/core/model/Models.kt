@@ -19,6 +19,7 @@ data class Device(
     val hostname: String = "",
     val agentVersion: String = "",
     val latestAgentVersion: String = "",
+    val subscriptionUrl: String = "",
 )
 
 data class TrafficUsage(
@@ -50,6 +51,7 @@ data class AppUpdateState(
     val release: AppRelease? = null,
     val upToDate: Boolean = false,
     val downloading: Boolean = false,
+    val downloaded: Boolean = false,
     val downloadedBytes: Long = 0,
     val totalBytes: Long = 0,
     val error: String? = null,
@@ -83,4 +85,12 @@ data class User(
     val name: String,
     val email: String? = null,
     val avatarUrl: String? = null,
+)
+
+data class IpInfo(
+    val ip: String,
+    val countryCode: String,
+    val country: String,
+    val isp: String,
+    val location: String,
 )

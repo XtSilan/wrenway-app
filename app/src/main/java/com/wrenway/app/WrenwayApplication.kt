@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.UserManager
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import com.github.kr328.clash.common.Global
 import com.wrenway.core.data.WrenwayGraph
 import com.wrenway.core.designsystem.util.LocaleHelper
 import kotlinx.coroutines.CoroutineScope
@@ -40,6 +41,7 @@ class WrenwayApplication : Application(), ViewModelStoreOwner {
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(LocaleHelper.wrap(base))
+        Global.init(this)
     }
 
     override fun onCreate() {
@@ -58,8 +60,9 @@ class WrenwayApplication : Application(), ViewModelStoreOwner {
         }
 
         val prefs = getSharedPreferences("settings", MODE_PRIVATE)
-        if (prefs.getBoolean("check_update", true)) {
-            appScope.launch {
+        appScope.launch {
+            runCatching { WrenwayGraph.container.updateRepository.cleanup() }
+            if (prefs.getBoolean("check_update", true)) {
                 runCatching { WrenwayGraph.container.updateRepository.check(auto = true) }
             }
         }

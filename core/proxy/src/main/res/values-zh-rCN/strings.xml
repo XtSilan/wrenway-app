@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proxy_notification_channel">代理状态</string>
+    <string name="proxy_notification_title">Wrenway 代理</string>
+    <string name="proxy_notification_connecting">正在连接…</string>
+    <string name="proxy_notification_connected">已连接</string>
+</resources>

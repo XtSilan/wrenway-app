@@ -20,16 +20,56 @@ class AppUpdater(private val context: Context) {
     private val client = OkHttpClient.Builder().build()
     private val prefs = context.getSharedPreferences("wrenway-update", Context.MODE_PRIVATE)
 
+    /**
+     * Keeps at most one update package. A package marked as handed to the installer is
+     * removed on the next process start, so a finished install never leaves stale APKs.
+     */
+    fun cleanupOnStart() {
+        val directory = updatesDirectory()
+        if (prefs.getBoolean(KEY_PENDING_INSTALL, false)) {
+            directory.listFiles()?.forEach { it.deleteRecursively() }
+            clearCacheMeta()
+            prefs.edit().remove(KEY_PENDING_INSTALL).apply()
+            return
+        }
+
+        directory.listFiles()?.forEach { file ->
+            if (file.name != APK_NAME && file.name != PART_NAME) {
+                file.deleteRecursively()
+            }
+        }
+        val part = File(directory, PART_NAME)
+        val partVersion = prefs.getInt(KEY_PART_VERSION_CODE, 0)
+        if (part.exists() && partVersion == 0) {
+            part.delete()
+        }
+    }
+
     suspend fun download(
         release: AppRelease,
         onProgress: (downloaded: Long, total: Long) -> Unit,
     ): File = withContext(Dispatchers.IO) {
         cachedRelease(release)?.let { return@withContext it }
+
         val directory = updatesDirectory()
-        val target = File(directory, "wrenway-app-${release.versionName}.apk")
-        val partial = File(directory, target.name + ".part")
-        val existing = if (partial.exists()) partial.length() else 0L
-        cleanupOldFiles(directory, target.name)
+        val target = File(directory, APK_NAME)
+        val partial = File(directory, PART_NAME)
+
+        directory.listFiles()?.forEach { file ->
+            if (file.name != APK_NAME && file.name != PART_NAME) {
+                file.deleteRecursively()
+            }
+        }
+
+        val canResume = prefs.getInt(KEY_PART_VERSION_CODE, 0) == release.versionCode &&
+            partial.exists() && partial.length() > 0
+        if (!canResume) {
+            partial.delete()
+            prefs.edit().putInt(KEY_PART_VERSION_CODE, release.versionCode).apply()
+        }
+        target.delete()
+
+        val existing = if (canResume) partial.length() else 0L
         val request = Request.Builder()
             .url(release.apkUrl)
             .apply { if (existing > 0) header("Range", "bytes=$existing-") }
@@ -39,7 +79,7 @@ class AppUpdater(private val context: Context) {
             if (response.code != 200 && response.code != 206) {
                 throw IOException("下载失败: HTTP ${response.code}")
             }
-            if (response.code == 200 && partial.exists()) {
+            if (response.code == 200 && existing > 0) {
                 partial.delete()
             }
             val body = response.body ?: throw IOException("下载失败: 响应为空")
@@ -59,36 +99,48 @@ class AppUpdater(private val context: Context) {
                 }
             }
         }
-        if (release.sha256.isNotBlank()) {
-            val actual = sha256(partial)
-            if (!actual.equals(release.sha256, ignoreCase = true)) {
-                partial.delete()
-                throw IOException("APK 校验失败，请重试")
-            }
+
+        val actual = sha256(partial)
+        if (!actual.equals(release.sha256, ignoreCase = true)) {
+            partial.delete()
+            prefs.edit().remove(KEY_PART_VERSION_CODE).apply()
+            throw IOException("APK 校验失败，请重试")
         }
+
         if (target.exists()) target.delete()
         if (!partial.renameTo(target)) {
             throw IOException("保存安装包失败")
         }
+        prefs.edit()
+            .putInt(KEY_VERSION_CODE, release.versionCode)
+            .putString(KEY_VERSION_NAME, release.versionName)
+            .putString(KEY_SHA256, release.sha256)
+            .remove(KEY_PART_VERSION_CODE)
+            .apply()
         target
     }
 
     fun cachedRelease(release: AppRelease): File? {
-        val directory = updatesDirectory()
-        val target = File(directory, "wrenway-app-${release.versionName}.apk")
-        cleanupOldFiles(directory, target.name)
-        if (!target.exists()) return null
-        if (release.sha256.isNotBlank()) {
-            val actual = runCatching { sha256(target) }.getOrNull()
-            if (!actual.equals(release.sha256, ignoreCase = true)) {
-                target.delete()
-                return null
-            }
+        val target = File(updatesDirectory(), APK_NAME)
+        val cachedVersion = prefs.getInt(KEY_VERSION_CODE, 0)
+        if (!target.exists() || cachedVersion != release.versionCode) {
+            if (target.exists()) target.delete()
+            clearCacheMeta()
+            return null
+        }
+        val actual = runCatching { sha256(target) }.getOrNull()
+        if (actual == null || !actual.equals(release.sha256, ignoreCase = true)) {
+            target.delete()
+            clearCacheMeta()
+            return null
         }
         return target
     }
 
     fun install(file: File) {
+        if (!file.exists()) {
+            throw IOException("安装包已不存在，请重新下载")
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
             context.startActivity(
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
@@ -103,23 +155,25 @@ class AppUpdater(private val context: Context) {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             },
         )
+        prefs.edit().putBoolean(KEY_PENDING_INSTALL, true).apply()
     }
 
-    fun skippedVersionCode(): Int = prefs.getInt("skipped_version_code", 0)
+    fun skippedVersionCode(): Int = prefs.getInt(KEY_SKIPPED_VERSION_CODE, 0)
 
     fun skipVersion(versionCode: Int) {
-        prefs.edit().putInt("skipped_version_code", versionCode).apply()
+        prefs.edit().putInt(KEY_SKIPPED_VERSION_CODE, versionCode).apply()
     }
 
     private fun updatesDirectory(): File =
         File(context.cacheDir, "updates").apply { mkdirs() }
 
-    private fun cleanupOldFiles(directory: File, keepName: String) {
-        directory.listFiles()?.forEach { file ->
-            if (file.name != keepName && file.name != "$keepName.part") {
-                file.deleteRecursively()
-            }
-        }
+    private fun clearCacheMeta() {
+        prefs.edit()
+            .remove(KEY_VERSION_CODE)
+            .remove(KEY_VERSION_NAME)
+            .remove(KEY_SHA256)
+            .remove(KEY_PART_VERSION_CODE)
+            .apply()
     }
 
     private fun sha256(file: File): String {
@@ -133,5 +187,16 @@ class AppUpdater(private val context: Context) {
             }
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private companion object {
+        const val APK_NAME = "wrenway-update.apk"
+        const val PART_NAME = "wrenway-update.apk.part"
+        const val KEY_VERSION_CODE = "cached_version_code"
+        const val KEY_VERSION_NAME = "cached_version_name"
+        const val KEY_SHA256 = "cached_sha256"
+        const val KEY_PART_VERSION_CODE = "part_version_code"
+        const val KEY_PENDING_INSTALL = "pending_install"
+        const val KEY_SKIPPED_VERSION_CODE = "skipped_version_code"
     }
 }

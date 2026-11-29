@@ -53,12 +53,20 @@ android {
     }
 
     buildTypes {
+        debug {
+            ndk {
+                abiFilters += listOf("arm64-v8a", "x86_64")
+            }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             vcsInfo.include = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("localRelease")
+            ndk {
+                abiFilters += "arm64-v8a"
+            }
         }
     }
 
@@ -139,6 +147,7 @@ dependencies {
     implementation(project(":core:auth"))
     implementation(project(":core:data"))
     implementation(project(":core:designsystem"))
+    implementation(project(":core:proxy"))
     implementation(project(":feature:auth"))
     implementation(project(":feature:devices"))
 
