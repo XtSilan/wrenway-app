@@ -37,7 +37,7 @@ class IpInfoRepository {
 
         val request = Request.Builder()
             .url("https://api.ip.sb/geoip")
-            .header("User-Agent", "Wrenway/2.0.0 (Android)")
+            .header("User-Agent", "Wrenway/2.0.1 (Android)")
             .get()
             .build()
 

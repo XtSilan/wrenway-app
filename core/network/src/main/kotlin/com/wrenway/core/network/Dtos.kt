@@ -172,6 +172,7 @@ data class DeviceDto(
     @SerialName("hostname") val hostname: String? = null,
     @SerialName("agent_id") val agentId: String? = null,
     @SerialName("agent_name") val agentName: String? = null,
+    val platform: String? = null,
     @SerialName("agent_version") val agentVersion: String? = null,
     @SerialName("latest_agent_version") val latestAgentVersion: String? = null,
     @SerialName("agent_available") val agentAvailable: Boolean = false,

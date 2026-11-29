@@ -57,7 +57,7 @@ Wrenway 客户端的 Next 重构版本：
 8. **只动 app。**
    - 不修改控制面、Agent、官网、管理后台、部署脚本。
    - CI 只做构建、测试和 Release 上传，不做部署。
-   - 版本号 `1.1.0` / `10100`，版本规则与 Wrenway 控制面一致：`major*10000 + minor*100 + patch`。
+   - 版本号 `2.0.1` / `20001`，版本规则与 Wrenway 控制面一致：`major*10000 + minor*100 + patch`。
 
 ## 3. 目录与职责
 
@@ -85,8 +85,8 @@ Wrenway 客户端的 Next 重构版本：
 .\gradlew.bat :app:assembleRelease
 ```
 
-- Debug APK：`app/build/outputs/apk/debug/Wrenway_v1.1.0_10100-debug.apk`
-- Release APK：`app/build/outputs/apk/release/Wrenway_v1.1.0_10100-release.apk`
+- Debug APK：`app/build/outputs/apk/debug/Wrenway_v2.0.1_20001-debug.apk`
+- Release APK：`app/build/outputs/apk/release/Wrenway_v2.0.1_20001-release.apk`
 - 本地设备：`adb connect 127.0.0.1:5555`（MuMu / 模拟器）。
 - 低版本 Android 上悬浮底栏可能失效，这是已知兼容性问题；高版本正常。
 
