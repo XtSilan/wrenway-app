@@ -6,6 +6,7 @@ import com.wrenway.core.auth.CaptchaCoordinator
 import com.wrenway.core.auth.EncryptedTokenStore
 import com.wrenway.core.auth.TokenStore
 import com.wrenway.core.network.ApiConfig
+import com.wrenway.core.network.GitHubApi
 import com.wrenway.core.network.NoopTokenProvider
 import com.wrenway.core.network.createWrenwayApi
 
@@ -22,7 +23,11 @@ class WrenwayContainer(
     val repository = WrenwayRepository(authenticatedApi, publicApi, authManager)
     val captchaCoordinator = CaptchaCoordinator()
     private val appUpdater = AppUpdater(appContext)
-    val updateRepository = AppUpdateRepository(publicApi, appUpdater, currentVersionCode)
+    val updateRepository = AppUpdateRepository(
+        GitHubApi(GitHubApi.OWNER, GitHubApi.REPO),
+        appUpdater,
+        currentVersionCode,
+    )
 }
 
 object WrenwayGraph {

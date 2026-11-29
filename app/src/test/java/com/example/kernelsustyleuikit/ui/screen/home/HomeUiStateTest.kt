@@ -1,6 +1,7 @@
 package com.wrenway.app.ui.screen.home
 
-import com.wrenway.core.designsystem.util.LatestVersionInfo
+import com.wrenway.core.model.AppRelease
+import com.wrenway.core.model.AppUpdateState
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,7 +35,18 @@ class HomeUiStateTest {
 
     private fun state(latestCode: Int) = HomeUiState(
         checkUpdateEnabled = true,
-        latestVersionInfo = LatestVersionInfo(latestCode, "https://example.com/update.apk", "# Release"),
+        updateState = AppUpdateState(
+            visible = true,
+            release = AppRelease(
+                versionName = "0.1.2",
+                versionCode = latestCode,
+                notes = "# Release",
+                apkUrl = "https://example.com/update.apk",
+                sha256 = "",
+                sizeBytes = 0,
+                minVersionCode = 0,
+            ).takeIf { latestCode > 101 },
+        ),
         currentAppVersionCode = 101,
         systemInfo = SystemInfo("0.1.1 (101)", "Phone", "17"),
     )

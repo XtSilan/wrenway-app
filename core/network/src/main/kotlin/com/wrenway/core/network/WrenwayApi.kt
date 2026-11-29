@@ -138,6 +138,16 @@ class WrenwayApi internal constructor(
 
     suspend fun appLatest(): AppReleaseDto = decode(execute("GET", "api/v1/app/latest"))
 
+    suspend fun downloadText(url: String): String = withContext(Dispatchers.IO) {
+        client.newCall(Request.Builder().url(url).get().build()).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                throw response.toApiException(text)
+            }
+            text
+        }
+    }
+
     private suspend fun execute(
         method: String,
         path: String,

@@ -50,7 +50,7 @@ class SettingsRepositoryImpl : SettingsRepository {
         set(value) = prefs.edit { putBoolean("enable_swipe_dismiss", value) }
 
     override var pagerInterceptionMode: Int
-        get() = prefs.getInt("pager_interception_mode", 1).coerceIn(0, 2)
+        get() = prefs.getInt("pager_interception_mode", 2).coerceIn(0, 2)
         set(value) = prefs.edit { putInt("pager_interception_mode", value.coerceIn(0, 2)) }
 
     override var enableBlur: Boolean

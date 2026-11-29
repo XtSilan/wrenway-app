@@ -33,6 +33,15 @@ class PermissionManager(context: Context) {
             null
         }
 
+    fun hasNotificationPermission(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            hasPermission(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            NotificationManagerCompat.from(appContext).areNotificationsEnabled()
+        }
+
+    fun hasStoragePermission(): Boolean = Environment.isExternalStorageManager()
+
     fun microphonePermission(): String = Manifest.permission.RECORD_AUDIO
 
     fun storageSettingsIntent(): Intent =
@@ -54,12 +63,8 @@ class PermissionManager(context: Context) {
         }
 
     private fun readState() = PermissionState(
-        storage = Environment.isExternalStorageManager(),
-        notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            hasPermission(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            NotificationManagerCompat.from(appContext).areNotificationsEnabled()
-        },
+        storage = hasStoragePermission(),
+        notification = hasNotificationPermission(),
         microphone = hasPermission(Manifest.permission.RECORD_AUDIO),
         batteryWhitelist =
             (appContext.getSystemService(Context.POWER_SERVICE) as PowerManager)

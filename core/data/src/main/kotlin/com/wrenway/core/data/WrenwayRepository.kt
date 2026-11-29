@@ -92,6 +92,11 @@ class WrenwayRepository(
 
     suspend fun latestAppRelease(): AppRelease = publicApi.appLatest().toAppRelease()
 
+    suspend fun fetchDeviceProfile(device: Device): String {
+        require(device.subscriptionUrl.isNotBlank()) { "设备没有可用的订阅地址" }
+        return api.downloadText(device.subscriptionUrl)
+    }
+
     suspend fun pairingSession(sessionId: String): PairingSessionDto =
         publicApi.pairingSession(sessionId).session
 
@@ -158,6 +163,7 @@ private fun DeviceDto.toDevice(): Device {
         hostname = hostname.orEmpty(),
         agentVersion = agentVersion.orEmpty(),
         latestAgentVersion = latestAgentVersion.orEmpty(),
+        subscriptionUrl = subscriptionUrl.orEmpty(),
     )
 }
 

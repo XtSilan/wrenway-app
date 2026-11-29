@@ -34,11 +34,12 @@ import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -153,7 +154,7 @@ private fun DeviceOverviewCardMaterial(device: Device) {
                 }
                 Spacer(Modifier.height(7.dp))
                 Text(
-                    text = device.hostname.ifBlank { device.name },
+                    text = devicePrimaryName(device),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -162,7 +163,7 @@ private fun DeviceOverviewCardMaterial(device: Device) {
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = device.agentName.ifBlank { stringResource(R.string.not_reported) },
+                    text = deviceSecondaryName(device),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -249,6 +250,7 @@ private fun DeviceOverviewCardMaterial(device: Device) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun UsageCardMaterial() {
     var range by remember { mutableStateOf(UsageRange.DAY) }
@@ -307,28 +309,29 @@ private fun UsageCardMaterial() {
                             modifier = Modifier.size(14.dp),
                         )
                     }
-                    DropdownMenu(
-                        expanded = rangeMenu,
-                        onDismissRequest = { rangeMenu = false },
-                    ) {
-                        UsageRange.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = stringResource(
-                                            when (option) {
-                                                UsageRange.DAY -> R.string.usage_24h
-                                                UsageRange.WEEK -> R.string.usage_7d
-                                                UsageRange.MONTH -> R.string.usage_30d
-                                            },
-                                        ),
+                    if (rangeMenu) {
+                        ModalBottomSheet(onDismissRequest = { rangeMenu = false }) {
+                            Column(modifier = Modifier.padding(bottom = 24.dp)) {
+                                UsageRange.entries.forEach { option ->
+                                    ListItem(
+                                        headlineContent = {
+                                            Text(
+                                                stringResource(
+                                                    when (option) {
+                                                        UsageRange.DAY -> R.string.usage_24h
+                                                        UsageRange.WEEK -> R.string.usage_7d
+                                                        UsageRange.MONTH -> R.string.usage_30d
+                                                    },
+                                                ),
+                                            )
+                                        },
+                                        modifier = Modifier.clickable {
+                                            range = option
+                                            rangeMenu = false
+                                        },
                                     )
-                                },
-                                onClick = {
-                                    range = option
-                                    rangeMenu = false
-                                },
-                            )
+                                }
+                            }
                         }
                     }
                 }

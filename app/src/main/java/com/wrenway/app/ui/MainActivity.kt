@@ -1,13 +1,16 @@
 package com.wrenway.app.ui
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -51,6 +54,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import com.wrenway.app.R
+import com.wrenway.app.permission.PermissionManager
 import com.wrenway.app.ui.component.bottombar.BottomBar
 import com.wrenway.app.ui.component.bottombar.MainPagerState
 import com.wrenway.app.ui.component.bottombar.SideRail
@@ -68,10 +72,12 @@ import com.wrenway.feature.devices.DevicesViewModel
 import com.wrenway.app.ui.screen.home.HomePager
 import com.wrenway.app.ui.screen.permission.PermissionScreen
 import com.wrenway.app.ui.screen.settings.SettingPager
+import com.wrenway.app.ui.screen.settings.ProxySettingsScreen
 import com.wrenway.core.data.WrenwayGraph
 import com.wrenway.core.designsystem.LocalUiMode
 import com.wrenway.core.designsystem.UiMode
 import com.wrenway.feature.auth.LoginScreen
+import com.wrenway.core.designsystem.component.dialog.rememberConfirmDialog
 import com.wrenway.core.designsystem.theme.TemplateTheme
 import com.wrenway.core.designsystem.theme.LocalColorMode
 import com.wrenway.core.designsystem.theme.LocalEnableBlur
@@ -152,6 +158,7 @@ class MainActivity : ComponentActivity() {
                 LocalUiMode provides uiMode,
             ) {
                 TemplateTheme(appSettings = appSettings, uiMode = uiMode) {
+                    FirstLaunchPermissionPrompt()
                     if (!authenticated) {
                         LoginScreen(onLoggedIn = { authenticated = true })
                     } else {
@@ -198,6 +205,7 @@ class MainActivity : ComponentActivity() {
                                 entry<Route.Main>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
                                 entry<Route.About>(swipeDismiss = swipeDismiss) { AboutScreen() }
                                 entry<Route.ColorPalette>(swipeDismiss = swipeDismiss) { ColorPaletteScreen() }
+                                entry<Route.ProxySettings>(swipeDismiss = swipeDismiss) { ProxySettingsScreen() }
                                 entry<Route.Permissions>(swipeDismiss = swipeDismiss) { PermissionScreen() }
                                 entry<Route.DeviceDetail>(swipeDismiss = swipeDismiss) { key ->
                                     DeviceDetailScreen(
@@ -232,11 +240,78 @@ class MainActivity : ComponentActivity() {
 
 val LocalMainPagerState = staticCompositionLocalOf<MainPagerState> { error("LocalMainPagerState not provided") }
 
+@Composable
+private fun FirstLaunchPermissionPrompt() {
+    val context = LocalContext.current
+    val prefs = remember(context) {
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    }
+    val manager = remember(context) { PermissionManager(context) }
+    var visible by remember {
+        mutableStateOf(!prefs.getBoolean(KEY_FIRST_PERMISSION_PROMPTED, false))
+    }
+
+    fun markPrompted() {
+        prefs.edit().putBoolean(KEY_FIRST_PERMISSION_PROMPTED, true).apply()
+        visible = false
+    }
+
+    val settingsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        manager.refresh()
+    }
+
+    fun openStorageIfNeeded() {
+        if (!manager.hasStoragePermission()) {
+            runCatching { settingsLauncher.launch(manager.storageSettingsIntent()) }
+        }
+    }
+
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        manager.refresh()
+        if (granted) {
+            openStorageIfNeeded()
+        } else {
+            runCatching { settingsLauncher.launch(manager.notificationSettingsIntent()) }
+        }
+    }
+
+    val dialog = rememberConfirmDialog(
+        onConfirm = {
+            markPrompted()
+            val permission = manager.notificationRuntimePermission()
+            when {
+                permission != null && !manager.hasNotificationPermission() ->
+                    notificationLauncher.launch(permission)
+
+                else -> openStorageIfNeeded()
+            }
+        },
+        onDismiss = { markPrompted() },
+    )
+
+    if (visible) {
+        LaunchedEffect(Unit) {
+            dialog.showConfirm(
+                title = context.getString(R.string.permission_prompt_title),
+                content = context.getString(R.string.permission_prompt_message),
+                confirm = context.getString(R.string.permission_prompt_confirm),
+                dismiss = context.getString(R.string.permission_prompt_later),
+            )
+        }
+    }
+}
+
+private const val KEY_FIRST_PERMISSION_PROMPTED = "first_permission_prompted"
+
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun MainScreen(
     initialPage: Int = 0,
-    pagerInterceptionMode: Int = PagerInterceptionMode.CrossAxisInterceptor.ordinal,
+    pagerInterceptionMode: Int = PagerInterceptionMode.TapToHalt.ordinal,
     onPageChanged: (Int) -> Unit = {},
     devicesViewModel: DevicesViewModel,
     onLogout: () -> Unit,

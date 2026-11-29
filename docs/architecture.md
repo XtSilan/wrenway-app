@@ -138,13 +138,17 @@ deleteDevice()  // DELETE
 ```text
 AppUpdateRepository
   ├─ check(auto)
-  │    ├─ GET /api/v1/app/latest
+  │    ├─ GET https://api.github.com/repos/XtSilan/wrenway-app/releases/latest
+  │    ├─ tag vX.Y.Z -> versionCode = major*10000 + minor*100 + patch
+  │    ├─ SHA-256 来自 asset digest 或 .apk.sha256
   │    ├─ versionCode > 当前版本 且 != 跳过版本 -> release
   │    └─ auto=false 时 visible=true，用于关于页反馈
   ├─ startUpdate()
-  │    ├─ AppUpdater.download：Range 续传、SHA-256 校验
-  │    └─ AppUpdater.install：FileProvider + 未知来源权限
+  │    ├─ AppUpdater.download：Range 续传、SHA-256 校验、单一 APK
+  │    └─ AppUpdater.install：FileProvider + 未知来源权限 + 标记待安装
   └─ skipUpdate()/dismiss()
+
+启动时 AppUpdater.cleanupOnStart()：删除已标记待安装的 APK 与旧版本残留，最多保留一个包。
 ```
 
 入口：

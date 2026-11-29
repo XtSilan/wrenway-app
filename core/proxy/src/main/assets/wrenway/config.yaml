@@ -1,0 +1,35 @@
+mixed-port: 0
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+
+proxies:
+  - name: wrenway-placeholder
+    type: socks5
+    server: 10.0.2.2
+    port: 7897
+
+proxy-groups:
+  - name: 节点选择
+    type: select
+    proxies:
+      - 全局代理
+      - 内网代理
+  - name: 全局代理
+    type: select
+    proxies:
+      - wrenway-placeholder
+  - name: 内网代理
+    type: select
+    proxies:
+      - DIRECT
+      - wrenway-placeholder
+
+rules:
+  - IP-CIDR,10.0.0.0/8,全局代理,no-resolve
+  - IP-CIDR,172.16.0.0/12,全局代理,no-resolve
+  - IP-CIDR,192.168.0.0/16,全局代理,no-resolve
+  - DOMAIN-SUFFIX,lan,全局代理
+  - DOMAIN-SUFFIX,baidu.com,全局代理
+  - MATCH,节点选择

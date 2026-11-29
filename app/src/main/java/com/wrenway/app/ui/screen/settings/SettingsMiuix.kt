@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Update
+import androidx.compose.material.icons.rounded.VpnLock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -168,6 +169,19 @@ fun SettingPagerMiuix(
                                 )
                             },
                             onClick = actions.onOpenTheme
+                        )
+                        ArrowPreference(
+                            title = stringResource(id = R.string.settings_proxy_settings),
+                            summary = stringResource(id = R.string.settings_proxy_settings_summary),
+                            startAction = {
+                                Icon(
+                                    Icons.Rounded.VpnLock,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    contentDescription = stringResource(id = R.string.settings_proxy_settings),
+                                    tint = colorScheme.onBackground
+                                )
+                            },
+                            onClick = actions.onOpenProxySettings
                         )
                     }
 

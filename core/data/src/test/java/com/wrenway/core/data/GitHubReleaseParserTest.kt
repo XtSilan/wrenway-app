@@ -1,0 +1,67 @@
+package com.wrenway.core.data
+
+import com.wrenway.core.network.GitHubAssetDto
+import com.wrenway.core.network.GitHubReleaseDto
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class GitHubReleaseParserTest {
+
+    @Test
+    fun `parses semver tag and picks apk asset`() {
+        val release = GitHubReleaseDto(
+            tagName = "v2.0.1",
+            body = "notes",
+            assets = listOf(
+                GitHubAssetDto(
+                    name = "Wrenway_v2.0.1_20001.apk.sha256",
+                    downloadUrl = "https://example.com/checksum",
+                ),
+                GitHubAssetDto(
+                    name = "Wrenway_v2.0.1_20001.apk",
+                    size = 100,
+                    downloadUrl = "https://example.com/app.apk",
+                    digest = "sha256:" + "a".repeat(64),
+                ),
+            ),
+        )
+
+        val parsed = GitHubReleaseParser.parse(release)!!
+        assertEquals("2.0.1", parsed.versionName)
+        assertEquals(20001, parsed.versionCode)
+        assertEquals("https://example.com/app.apk", parsed.apk.downloadUrl)
+    }
+
+    @Test
+    fun `rejects unsupported tag format`() {
+        val release = GitHubReleaseDto(
+            tagName = "latest",
+            assets = listOf(GitHubAssetDto(name = "app.apk", downloadUrl = "https://example.com/app.apk")),
+        )
+
+        assertNull(GitHubReleaseParser.parse(release))
+    }
+
+    @Test
+    fun `reads sha256 from digest and checksum text`() {
+        val hash = "b".repeat(64)
+        assertEquals(hash, GitHubReleaseParser.sha256FromDigest("sha256:$hash"))
+        assertNull(GitHubReleaseParser.sha256FromDigest("md5:$hash"))
+        assertEquals(hash, GitHubReleaseParser.sha256FromText("$hash  Wrenway.apk"))
+        assertNull(GitHubReleaseParser.sha256FromText("not a checksum"))
+    }
+
+    @Test
+    fun `finds checksum asset`() {
+        val checksum = GitHubAssetDto(
+            name = "Wrenway_v2.0.1_20001.apk.sha256",
+            downloadUrl = "https://example.com/checksum",
+        )
+        val release = GitHubReleaseDto(
+            assets = listOf(GitHubAssetDto(name = "app.apk"), checksum),
+        )
+
+        assertEquals(checksum, GitHubReleaseParser.checksumAsset(release))
+    }
+}
