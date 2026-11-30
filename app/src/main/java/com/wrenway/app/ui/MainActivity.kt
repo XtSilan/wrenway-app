@@ -62,7 +62,6 @@ import com.wrenway.app.ui.component.bottombar.rememberMainPagerState
 import com.wrenway.app.ui.component.bottombar.useNavigationRail
 import com.wrenway.app.ui.navigation3.LocalNavigator
 import com.wrenway.app.ui.navigation3.Navigator
-import com.wrenway.app.ui.navigation3.PredictiveBackScaleTransition
 import com.wrenway.app.ui.navigation3.Route
 import com.wrenway.app.ui.navigation3.rememberNavigator
 import com.wrenway.app.ui.screen.about.AboutScreen
@@ -204,26 +203,11 @@ class MainActivity : ComponentActivity() {
                                 },
                             ) {
                                 entry<Route.Main>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
-                                entry<Route.About>(
-                                    transition = PredictiveBackScaleTransition,
-                                    swipeDismiss = swipeDismiss,
-                                ) { AboutScreen() }
-                                entry<Route.ColorPalette>(
-                                    transition = PredictiveBackScaleTransition,
-                                    swipeDismiss = swipeDismiss,
-                                ) { ColorPaletteScreen() }
-                                entry<Route.ProxySettings>(
-                                    transition = PredictiveBackScaleTransition,
-                                    swipeDismiss = swipeDismiss,
-                                ) { ProxySettingsScreen() }
-                                entry<Route.Permissions>(
-                                    transition = PredictiveBackScaleTransition,
-                                    swipeDismiss = swipeDismiss,
-                                ) { PermissionScreen() }
-                                entry<Route.DeviceDetail>(
-                                    transition = PredictiveBackScaleTransition,
-                                    swipeDismiss = swipeDismiss,
-                                ) { key ->
+                                entry<Route.About>(swipeDismiss = swipeDismiss) { AboutScreen() }
+                                entry<Route.ColorPalette>(swipeDismiss = swipeDismiss) { ColorPaletteScreen() }
+                                entry<Route.ProxySettings>(swipeDismiss = swipeDismiss) { ProxySettingsScreen() }
+                                entry<Route.Permissions>(swipeDismiss = swipeDismiss) { PermissionScreen() }
+                                entry<Route.DeviceDetail>(swipeDismiss = swipeDismiss) { key ->
                                     DeviceDetailScreen(
                                         deviceId = key.deviceId,
                                         deviceTitle = key.deviceTitle,
