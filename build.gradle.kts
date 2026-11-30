@@ -14,4 +14,4 @@ extra["androidBuildToolsVersion"] = "37.0.0"
 extra["androidSourceCompatibility"] = JavaVersion.VERSION_21
 extra["androidTargetCompatibility"] = JavaVersion.VERSION_21
 extra["wrenwayVersionCode"] = (project.findProperty("wrenwayVersionCode") as String?)?.toInt() ?: 20002
-extra["wrenwayVersionName"] = (project.findProperty("wrenwayVersionName") as String?) ?: "2.0.2"
+extra["wrenwayVersionName"] = (project.findProperty("wrenwayVersionName") as String?) ?: "2.0.2-preview"
