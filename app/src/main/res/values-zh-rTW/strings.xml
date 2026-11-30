@@ -159,6 +159,9 @@
     <string name="settings_allow_bypass_summary">允許應用程式繞過此 VPN</string>
     <string name="settings_system_proxy">系統代理</string>
     <string name="settings_system_proxy_summary">為 VPN 附加 HTTP 代理</string>
+    <string name="settings_transport">傳輸方式</string>
+    <string name="settings_transport_summary">自動 / Hysteria2 / VLESS，連線中即時切換</string>
+    <string name="settings_transport_auto">自動</string>
     <string name="settings_override_title">覆寫</string>
     <string name="settings_tun_stack">TUN 堆疊</string>
     <string name="settings_tun_stack_summary">gvisor / system / mixed / mips</string>

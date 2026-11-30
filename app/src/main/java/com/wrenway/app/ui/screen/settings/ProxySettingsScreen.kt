@@ -80,6 +80,7 @@ fun ProxySettingsScreen() {
         onSetDnsHijacking = viewModel::setDnsHijacking,
         onSetAllowBypass = viewModel::setAllowBypass,
         onSetSystemProxy = viewModel::setSystemProxy,
+        onSetTransportIndex = viewModel::setTransportIndex,
         onSetTunStackIndex = viewModel::setTunStackIndex,
         onSetIpv6 = viewModel::setIpv6,
         onSetAllowLan = viewModel::setAllowLan,
@@ -95,6 +96,13 @@ fun ProxySettingsScreen() {
         UiMode.Material -> ProxySettingsMaterial(uiState, actions, onBack)
     }
 }
+
+@Composable
+private fun transportItems(): List<String> = listOf(
+    stringResource(R.string.settings_transport_auto),
+    "Hysteria2",
+    "VLESS",
+)
 
 @Composable
 private fun ProxySettingsMiuix(
@@ -173,6 +181,13 @@ private fun ProxySettingsMiuix(
                             summary = stringResource(R.string.settings_system_proxy_summary),
                             checked = uiState.systemProxy,
                             onCheckedChange = actions.onSetSystemProxy,
+                        )
+                        OverlayDropdownPreference(
+                            title = stringResource(R.string.settings_transport),
+                            summary = stringResource(R.string.settings_transport_summary),
+                            items = transportItems(),
+                            selectedIndex = uiState.transportPreference.ordinal,
+                            onSelectedIndexChange = actions.onSetTransportIndex,
                         )
                     }
 
@@ -329,6 +344,15 @@ private fun ProxySettingsMaterial(
                                 summary = stringResource(R.string.settings_system_proxy_summary),
                                 checked = uiState.systemProxy,
                                 onCheckedChange = actions.onSetSystemProxy,
+                            )
+                        },
+                        {
+                            SegmentedDropdownItem(
+                                title = stringResource(R.string.settings_transport),
+                                summary = stringResource(R.string.settings_transport_summary),
+                                items = transportItems(),
+                                selectedIndex = uiState.transportPreference.ordinal,
+                                onItemSelected = actions.onSetTransportIndex,
                             )
                         },
                     )

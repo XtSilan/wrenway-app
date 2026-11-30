@@ -3,6 +3,7 @@ package com.wrenway.proxy
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
+import com.github.kr328.clash.common.log.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -21,6 +22,24 @@ object ProxyController {
     }
 
     fun stop(context: Context) = WrenwayVpnService.stop(context)
+
+    /** Effective transport selected by Mihomo, for the home status line. */
+    fun currentTransportLabel(): String? = TransportSelector.currentLabel()
+
+    /**
+     * Applies the transport preference to the live tunnel without restarting the VPN.
+     * Older profiles without the transport group are skipped harmlessly.
+     */
+    suspend fun applyTransport(context: Context, preference: TransportPreference): Boolean =
+        withContext(Dispatchers.IO) {
+            if (ProxyRuntime.state.value != ProxyState.Connected) return@withContext true
+            if (!TransportSelector.apply(preference)) {
+                Log.w("Apply transport preference $preference skipped")
+                false
+            } else {
+                true
+            }
+        }
 
     suspend fun applyMode(context: Context, mode: ProxyMode): Boolean = withContext(Dispatchers.IO) {
         val settings = ProxySettings(context)

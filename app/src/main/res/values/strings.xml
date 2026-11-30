@@ -161,6 +161,9 @@
     <string name="settings_allow_bypass_summary">Allow apps to bypass this VPN</string>
     <string name="settings_system_proxy">System proxy</string>
     <string name="settings_system_proxy_summary">Attach an HTTP proxy to the VPN</string>
+    <string name="settings_transport">Transport</string>
+    <string name="settings_transport_summary">Auto / Hysteria2 / VLESS, switches instantly</string>
+    <string name="settings_transport_auto">Auto</string>
     <string name="settings_override_title">Override</string>
     <string name="settings_tun_stack">TUN stack</string>
     <string name="settings_tun_stack_summary">gvisor / system / mixed / mips</string>

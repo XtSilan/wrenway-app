@@ -18,8 +18,10 @@ import com.wrenway.app.ui.screen.settings.SettingsUiState
 import com.wrenway.core.designsystem.theme.ColorMode
 import com.wrenway.core.designsystem.util.LocaleHelper
 import com.wrenway.core.designsystem.util.findActivity
+import com.wrenway.proxy.ProxyController
 import com.wrenway.proxy.ProxyOverrides
 import com.wrenway.proxy.ProxySettings
+import com.wrenway.proxy.TransportPreference
 
 class SettingsViewModel(
     private val repo: SettingsRepository = SettingsRepositoryImpl()
@@ -89,6 +91,7 @@ class SettingsViewModel(
                     mixedPort = proxySettings?.mixedPort ?: 7890,
                     snifferEnabled = proxySettings?.snifferEnabled ?: false,
                     dnsMode = proxySettings?.dnsMode ?: "fake-ip",
+                    transportPreference = proxySettings?.transportPreference ?: TransportPreference.AUTO,
                 )
             }
         }
@@ -242,6 +245,16 @@ class SettingsViewModel(
     fun setSystemProxy(enabled: Boolean) {
         proxySettings?.systemProxy = enabled
         _uiState.update { it.copy(systemProxy = enabled) }
+    }
+
+    fun setTransportIndex(index: Int) {
+        val value = TransportPreference.entries[index.coerceIn(0, TransportPreference.entries.lastIndex)]
+        if (proxySettings?.transportPreference == value) return
+        proxySettings?.transportPreference = value
+        _uiState.update { it.copy(transportPreference = value) }
+        viewModelScope.launch {
+            ProxyController.applyTransport(wrenwayApp, value)
+        }
     }
 
     fun setTunStackIndex(index: Int) {

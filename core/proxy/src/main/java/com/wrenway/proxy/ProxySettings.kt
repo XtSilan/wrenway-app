@@ -13,6 +13,10 @@ class ProxySettings(context: Context) {
         get() = prefs.getString("device_id", null).orEmpty()
         set(value) = prefs.edit().putString("device_id", value).apply()
 
+    var transportPreference: TransportPreference
+        get() = TransportPreference.fromValue(prefs.getString("transport_preference", null))
+        set(value) = prefs.edit().putString("transport_preference", value.name).apply()
+
     var routeSystemTraffic: Boolean
         get() = prefs.getBoolean("route_system_traffic", true)
         set(value) = prefs.edit().putBoolean("route_system_traffic", value).apply()

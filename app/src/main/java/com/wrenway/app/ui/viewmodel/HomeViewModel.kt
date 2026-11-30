@@ -83,17 +83,25 @@ class HomeViewModel : ViewModel() {
                         while (isActive) {
                             val elapsed =
                                 (SystemClock.elapsedRealtime() - ProxyRuntime.connectedAtElapsed) / 1000
-                            _uiState.update { it.copy(connectedSeconds = elapsed.coerceAtLeast(0)) }
+                            val transport = withContext(Dispatchers.IO) {
+                                ProxyController.currentTransportLabel()
+                            }.orEmpty()
+                            _uiState.update {
+                                it.copy(
+                                    connectedSeconds = elapsed.coerceAtLeast(0),
+                                    activeTransport = transport,
+                                )
+                            }
                             delay(1_000)
                         }
                     }
 
                     ProxyState.Disconnected -> {
-                        _uiState.update { it.copy(connectedSeconds = 0) }
+                        _uiState.update { it.copy(connectedSeconds = 0, activeTransport = "") }
                         refreshIpInfo()
                     }
 
-                    else -> _uiState.update { it.copy(connectedSeconds = 0) }
+                    else -> _uiState.update { it.copy(connectedSeconds = 0, activeTransport = "") }
                 }
             }
         }

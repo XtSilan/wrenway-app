@@ -22,6 +22,7 @@ data class HomeUiState(
     val actionLoading: Boolean = false,
     val notice: HomeNotice? = null,
     val connectedSeconds: Long = 0,
+    val activeTransport: String = "",
     val traffic: ProxyTraffic = ProxyTraffic(),
     val ipInfo: IpInfo? = null,
     val ipInfoLoading: Boolean = false,
