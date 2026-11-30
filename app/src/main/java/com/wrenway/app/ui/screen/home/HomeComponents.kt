@@ -98,11 +98,19 @@ internal fun connectTitle(state: HomeUiState): String = when {
     else -> stringResource(R.string.home_connect_disconnected)
 }
 
+internal data class ConnectSubtitleParts(
+    val protocol: String?,
+    val text: String,
+)
+
 @Composable
-internal fun connectSubtitle(state: HomeUiState): String = when {
-    state.connected -> formatDuration(state.connectedSeconds)
-    state.connecting -> stringResource(R.string.home_connect_connecting)
-    else -> stringResource(R.string.home_connect_click)
+internal fun connectSubtitleParts(state: HomeUiState): ConnectSubtitleParts = when {
+    state.connected -> ConnectSubtitleParts(
+        protocol = state.activeTransport.ifBlank { "AUTO" },
+        text = formatDuration(state.connectedSeconds),
+    )
+    state.connecting -> ConnectSubtitleParts(null, stringResource(R.string.home_connect_connecting))
+    else -> ConnectSubtitleParts(null, stringResource(R.string.home_connect_click))
 }
 
 internal fun formatDuration(seconds: Long): String {

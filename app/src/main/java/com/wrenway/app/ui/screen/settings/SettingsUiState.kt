@@ -5,6 +5,7 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.wrenway.core.designsystem.UiMode
 import com.wrenway.core.designsystem.util.LocaleHelper
+import com.wrenway.proxy.TransportPreference
 
 @Immutable
 data class SettingsUiState(
@@ -34,6 +35,7 @@ data class SettingsUiState(
     val mixedPort: Int = 7890,
     val snifferEnabled: Boolean = false,
     val dnsMode: String = "fake-ip",
+    val transportPreference: TransportPreference = TransportPreference.AUTO,
 )
 
 @Immutable
@@ -53,6 +55,7 @@ data class ProxySettingsActions(
     val onSetDnsHijacking: (Boolean) -> Unit,
     val onSetAllowBypass: (Boolean) -> Unit,
     val onSetSystemProxy: (Boolean) -> Unit,
+    val onSetTransportIndex: (Int) -> Unit,
     val onSetTunStackIndex: (Int) -> Unit,
     val onSetIpv6: (Boolean) -> Unit,
     val onSetAllowLan: (Boolean) -> Unit,

@@ -313,11 +313,33 @@ private fun ConnectCapsuleMiuix(state: HomeUiState, onClick: () -> Unit) {
                             color = textColor,
                         )
                         Spacer(Modifier.height(1.dp))
-                        Text(
-                            text = connectSubtitle(state),
-                            fontSize = 15.sp,
-                            color = textColor,
-                        )
+                        val subtitle = connectSubtitleParts(state)
+                        if (subtitle.protocol != null) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = subtitle.protocol,
+                                    modifier = Modifier.width(52.dp),
+                                    fontSize = 15.sp,
+                                    color = textColor,
+                                    maxLines = 1,
+                                    textAlign = TextAlign.Start,
+                                )
+                                Text(
+                                    text = subtitle.text,
+                                    modifier = Modifier.width(84.dp),
+                                    fontSize = 15.sp,
+                                    color = textColor,
+                                    maxLines = 1,
+                                    textAlign = TextAlign.Start,
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = subtitle.text,
+                                fontSize = 15.sp,
+                                color = textColor,
+                            )
+                        }
                         if (state.connected) {
                             Spacer(Modifier.height(4.dp))
                             Text(

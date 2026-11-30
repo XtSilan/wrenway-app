@@ -89,6 +89,10 @@ class WrenwayVpnService : VpnService(), CoroutineScope by CoroutineScope(Supervi
                 if (!ModeSelector.apply(settings.mode)) {
                     Log.w("Apply proxy mode ${settings.mode} failed")
                 }
+
+                if (!TransportSelector.apply(settings.transportPreference)) {
+                    Log.w("Apply transport preference ${settings.transportPreference} skipped")
+                }
             }
 
             val fd = establishTun(settings)

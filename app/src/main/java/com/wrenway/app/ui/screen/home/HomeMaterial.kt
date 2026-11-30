@@ -263,10 +263,30 @@ private fun ConnectCapsuleMaterial(state: HomeUiState, onClick: () -> Unit) {
             },
             supportingContent = {
                 Column {
-                    Text(
-                        text = connectSubtitle(state),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    val subtitle = connectSubtitleParts(state)
+                    if (subtitle.protocol != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = subtitle.protocol,
+                                modifier = Modifier.width(52.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                textAlign = TextAlign.Start,
+                            )
+                            Text(
+                                text = subtitle.text,
+                                modifier = Modifier.width(84.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                textAlign = TextAlign.Start,
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = subtitle.text,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                     if (state.connected) {
                         Text(
                             text = stringResource(
