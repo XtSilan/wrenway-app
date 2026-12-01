@@ -61,8 +61,10 @@ import com.wrenway.app.ui.component.bottombar.SideRail
 import com.wrenway.app.ui.component.bottombar.rememberMainPagerState
 import com.wrenway.app.ui.component.bottombar.useNavigationRail
 import com.wrenway.app.ui.navigation3.LocalNavigator
+import com.wrenway.app.ui.navigation3.NoParallaxSlideTransition
 import com.wrenway.app.ui.navigation3.Navigator
 import com.wrenway.app.ui.navigation3.Route
+import com.wrenway.app.ui.navigation3.SharedElementPredictiveBack
 import com.wrenway.app.ui.navigation3.rememberNavigator
 import com.wrenway.app.ui.screen.about.AboutScreen
 import com.wrenway.app.ui.screen.colorpalette.ColorPaletteScreen
@@ -197,23 +199,57 @@ class MainActivity : ComponentActivity() {
                         val navDisplay = @Composable {
                             NavDisplay(
                                 backStack = navigator.backStack,
+                                transition = NoParallaxSlideTransition,
                                 effects = NavDisplayEffects(cornerClipRadius = rememberNavSystemCornerRadius()),
                                 onBack = {
                                     navigator.pop()
                                 },
                             ) {
                                 entry<Route.Main>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
-                                entry<Route.About>(swipeDismiss = swipeDismiss) { AboutScreen() }
-                                entry<Route.ColorPalette>(swipeDismiss = swipeDismiss) { ColorPaletteScreen() }
-                                entry<Route.ProxySettings>(swipeDismiss = swipeDismiss) { ProxySettingsScreen() }
-                                entry<Route.Permissions>(swipeDismiss = swipeDismiss) { PermissionScreen() }
-                                entry<Route.DeviceDetail>(swipeDismiss = swipeDismiss) { key ->
-                                    DeviceDetailScreen(
-                                        deviceId = key.deviceId,
-                                        deviceTitle = key.deviceTitle,
+                                entry<Route.About>(swipeDismiss = swipeDismiss) {
+                                    SharedElementPredictiveBack(
+                                        active = navigator.backStack.lastOrNull() == Route.About,
                                         onBack = { navigator.pop() },
-                                        viewModel = devicesViewModel,
-                                    )
+                                    ) {
+                                        AboutScreen()
+                                    }
+                                }
+                                entry<Route.ColorPalette>(swipeDismiss = swipeDismiss) {
+                                    SharedElementPredictiveBack(
+                                        active = navigator.backStack.lastOrNull() == Route.ColorPalette,
+                                        onBack = { navigator.pop() },
+                                    ) {
+                                        ColorPaletteScreen()
+                                    }
+                                }
+                                entry<Route.ProxySettings>(swipeDismiss = swipeDismiss) {
+                                    SharedElementPredictiveBack(
+                                        active = navigator.backStack.lastOrNull() == Route.ProxySettings,
+                                        onBack = { navigator.pop() },
+                                    ) {
+                                        ProxySettingsScreen()
+                                    }
+                                }
+                                entry<Route.Permissions>(swipeDismiss = swipeDismiss) {
+                                    SharedElementPredictiveBack(
+                                        active = navigator.backStack.lastOrNull() == Route.Permissions,
+                                        onBack = { navigator.pop() },
+                                    ) {
+                                        PermissionScreen()
+                                    }
+                                }
+                                entry<Route.DeviceDetail>(swipeDismiss = swipeDismiss) { key ->
+                                    SharedElementPredictiveBack(
+                                        active = navigator.backStack.lastOrNull() == key,
+                                        onBack = { navigator.pop() },
+                                    ) {
+                                        DeviceDetailScreen(
+                                            deviceId = key.deviceId,
+                                            deviceTitle = key.deviceTitle,
+                                            onBack = { navigator.pop() },
+                                            viewModel = devicesViewModel,
+                                        )
+                                    }
                                 }
                                 entry<Route.Home>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
                                 entry<Route.Settings>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
