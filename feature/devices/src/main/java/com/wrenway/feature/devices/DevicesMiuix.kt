@@ -6,6 +6,7 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -134,37 +135,41 @@ fun DevicesMiuix(
                 refreshTexts = refreshTexts,
                 onPullProgress = { pullProgress.floatValue = it },
             ) {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .scrollEndHaptic()
-                        .overScrollVertical()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
-                    contentPadding = PaddingValues(
-                        start = 12.dp,
-                        end = 12.dp,
-                        top = contentPadding.calculateTopPadding() + 12.dp,
-                        bottom = contentPadding.calculateBottomPadding() + 12.dp,
-                    ),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
-                    overscrollEffect = null,
-                ) {
-                    if (state.loadedOnce && state.devices.isEmpty()) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            DeviceListEmptyStateMiuix()
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val columnCount = rememberDeviceGridColumnCount(maxWidth)
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(columnCount),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .scrollEndHaptic()
+                            .overScrollVertical()
+                            .nestedScroll(scrollBehavior.nestedScrollConnection),
+                        contentPadding = PaddingValues(
+                            start = 12.dp,
+                            end = 12.dp,
+                            top = contentPadding.calculateTopPadding() + 12.dp,
+                            bottom = contentPadding.calculateBottomPadding() + 12.dp,
+                        ),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                        overscrollEffect = null,
+                    ) {
+                        if (state.loadedOnce && state.devices.isEmpty()) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                DeviceListEmptyStateMiuix()
+                            }
                         }
-                    }
-                    itemsIndexed(state.devices, key = { _, device -> device.id }) { index, device ->
-                        DeviceCardMiuix(
-                            device = device,
-                            index = index,
-                            itemCount = state.devices.size,
-                            onOpen = { onOpenDevice(device.id) },
-                            onLongPress = { onLongPressDevice(device) },
-                            onMove = onMoveDevice,
-                        )
+                        itemsIndexed(state.devices, key = { _, device -> device.id }) { index, device ->
+                            DeviceCardMiuix(
+                                device = device,
+                                index = index,
+                                itemCount = state.devices.size,
+                                columnCount = columnCount,
+                                onOpen = { onOpenDevice(device.id) },
+                                onLongPress = { onLongPressDevice(device) },
+                                onMove = onMoveDevice,
+                            )
+                        }
                     }
                 }
             }
@@ -200,6 +205,7 @@ private fun LazyGridItemScope.DeviceCardMiuix(
     device: Device,
     index: Int,
     itemCount: Int,
+    columnCount: Int,
     onOpen: () -> Unit,
     onLongPress: () -> Unit,
     onMove: (Int, Int) -> Unit,
@@ -236,6 +242,7 @@ private fun LazyGridItemScope.DeviceCardMiuix(
                 deviceId = device.id,
                 index = index,
                 itemCount = itemCount,
+                columnCount = columnCount,
                 itemSpacingPx = spacingPx,
                 hapticFeedback = haptic,
                 onOpen = onOpen,

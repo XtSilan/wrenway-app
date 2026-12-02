@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -112,32 +113,36 @@ fun DevicesMaterial(
                 .padding(paddingValues)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
         ) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = 12.dp,
-                    end = 12.dp,
-                    top = 12.dp,
-                    bottom = bottomInnerPadding + 12.dp,
-                ),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (state.loadedOnce && state.devices.isEmpty()) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        DeviceListEmptyStateMaterial()
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val columnCount = rememberDeviceGridColumnCount(maxWidth)
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columnCount),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = 12.dp,
+                        end = 12.dp,
+                        top = 12.dp,
+                        bottom = bottomInnerPadding + 12.dp,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (state.loadedOnce && state.devices.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            DeviceListEmptyStateMaterial()
+                        }
                     }
-                }
-                itemsIndexed(state.devices, key = { _, device -> device.id }) { index, device ->
-                    DeviceCardMaterial(
-                        device = device,
-                        index = index,
-                        itemCount = state.devices.size,
-                        onOpen = { onOpenDevice(device.id) },
-                        onLongPress = { onLongPressDevice(device) },
-                        onMove = onMoveDevice,
-                    )
+                    itemsIndexed(state.devices, key = { _, device -> device.id }) { index, device ->
+                        DeviceCardMaterial(
+                            device = device,
+                            index = index,
+                            itemCount = state.devices.size,
+                            columnCount = columnCount,
+                            onOpen = { onOpenDevice(device.id) },
+                            onLongPress = { onLongPressDevice(device) },
+                            onMove = onMoveDevice,
+                        )
+                    }
                 }
             }
         }
@@ -172,6 +177,7 @@ private fun LazyGridItemScope.DeviceCardMaterial(
     device: Device,
     index: Int,
     itemCount: Int,
+    columnCount: Int,
     onOpen: () -> Unit,
     onLongPress: () -> Unit,
     onMove: (Int, Int) -> Unit,
@@ -208,6 +214,7 @@ private fun LazyGridItemScope.DeviceCardMaterial(
                 deviceId = device.id,
                 index = index,
                 itemCount = itemCount,
+                columnCount = columnCount,
                 itemSpacingPx = spacingPx,
                 hapticFeedback = haptic,
                 onOpen = onOpen,

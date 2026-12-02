@@ -23,7 +23,8 @@ import kotlin.math.roundToInt
 
 /**
  * Tap opens the device, long press + release opens the action menu, and long press + drag
- * reorders the two-column grid.
+ * reorders the grid. The column count is supplied by the caller so the same gesture works for
+ * both the phone two-column grid and the adaptive tablet grid.
  *
  * The accumulated offset stays continuous across swaps: when the card moves to a new slot,
  * the offset is corrected by that slot's pixel delta so the card never visually jumps. A
@@ -34,6 +35,7 @@ fun Modifier.reorderableDeviceCard(
     deviceId: String,
     index: Int,
     itemCount: Int,
+    columnCount: Int,
     itemSpacingPx: Float,
     hapticFeedback: HapticFeedback,
     onOpen: () -> Unit,
@@ -75,13 +77,13 @@ fun Modifier.reorderableDeviceCard(
                     val cellHeight = cardSize.height + itemSpacingPx
                     val colShift = (dragOffset.x / cellWidth).roundToInt()
                     val rowShift = (dragOffset.y / cellHeight).roundToInt()
-                    val target = (currentIndex + colShift + rowShift * 2)
+                    val target = (currentIndex + colShift + rowShift * columnCount)
                         .coerceIn(0, (currentCount - 1).coerceAtLeast(0))
                     if (target != currentIndex) {
-                        val fromCol = currentIndex % 2
-                        val fromRow = currentIndex / 2
-                        val toCol = target % 2
-                        val toRow = target / 2
+                        val fromCol = currentIndex % columnCount
+                        val fromRow = currentIndex / columnCount
+                        val toCol = target % columnCount
+                        val toRow = target / columnCount
                         onMove(currentIndex, target)
                         // Keep the visual position continuous: the slot changed, so the
                         // accumulated offset must shrink by the slot's pixel delta.
