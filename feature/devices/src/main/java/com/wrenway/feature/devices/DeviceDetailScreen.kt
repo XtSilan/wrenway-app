@@ -61,8 +61,17 @@ fun DeviceDetailScreen(
         viewModel.ensureLoaded()
     }
 
+    LaunchedEffect(deviceId) {
+        viewModel.ensureTraffic(deviceId)
+    }
+
     val device = state.devices.firstOrNull { it.id == deviceId }
     val subscriptions = state.subscriptions.filter { it.deviceId == deviceId }
+    val traffic = state.traffic[deviceId] ?: DeviceTrafficState()
+    val refreshAll = {
+        viewModel.refresh()
+        viewModel.retryTraffic(deviceId)
+    }
     var showNewSubscription by remember { mutableStateOf(false) }
     var detailSubscription by remember { mutableStateOf<Subscription?>(null) }
 
@@ -137,7 +146,7 @@ fun DeviceDetailScreen(
                     ) {
                         PullToRefresh(
                             isRefreshing = state.refreshing,
-                            onRefresh = viewModel::refresh,
+                            onRefresh = refreshAll,
                             pullToRefreshState = pullState,
                             contentPadding = PaddingValues(top = 12.dp),
                             refreshTexts = refreshTexts,
@@ -145,6 +154,9 @@ fun DeviceDetailScreen(
                             DeviceDetailBodyMiuix(
                                 device = device,
                                 subscriptions = subscriptions,
+                                traffic = traffic,
+                                onRangeChange = { viewModel.selectTrafficRange(deviceId, it) },
+                                onRetryTraffic = { viewModel.retryTraffic(deviceId) },
                                 onOpenSubscription = { detailSubscription = it },
                             )
                         }
@@ -200,12 +212,15 @@ fun DeviceDetailScreen(
                     ) {
                         PullToRefreshBox(
                             isRefreshing = state.refreshing,
-                            onRefresh = viewModel::refresh,
+                            onRefresh = refreshAll,
                             modifier = Modifier.fillMaxSize(),
                         ) {
                             DeviceDetailBodyMaterial(
                                 device = device,
                                 subscriptions = subscriptions,
+                                traffic = traffic,
+                                onRangeChange = { viewModel.selectTrafficRange(deviceId, it) },
+                                onRetryTraffic = { viewModel.retryTraffic(deviceId) },
                                 onOpenSubscription = { detailSubscription = it },
                             )
                         }

@@ -566,6 +566,8 @@ private fun TrafficCardMaterial(traffic: ProxyTraffic, connected: Boolean) {
                 uploadColor = TrafficUploadColor,
                 downloadColor = TrafficDownloadColor,
                 gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                windowLabel = stringResource(R.string.home_traffic_window),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(100.dp),

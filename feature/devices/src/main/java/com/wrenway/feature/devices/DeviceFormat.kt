@@ -8,13 +8,15 @@ import com.wrenway.core.model.SubscriptionStatus
 import java.util.Locale
 
 fun formatBytes(bytes: Long): String {
-    if (bytes <= 0L) return "0 MB"
+    if (bytes <= 0L) return "0 B"
     val gb = bytes.toDouble() / (1024.0 * 1024.0 * 1024.0)
-    return if (gb >= 1.0) {
-        String.format(Locale.US, "%.2f GB", gb)
-    } else {
-        val mb = bytes.toDouble() / (1024.0 * 1024.0)
-        String.format(Locale.US, "%.0f MB", mb)
+    val mb = bytes.toDouble() / (1024.0 * 1024.0)
+    val kb = bytes.toDouble() / 1024.0
+    return when {
+        gb >= 1.0 -> String.format(Locale.US, "%.2f GB", gb)
+        mb >= 1.0 -> String.format(Locale.US, "%.1f MB", mb)
+        kb >= 1.0 -> String.format(Locale.US, "%.0f KB", kb)
+        else -> "$bytes B"
     }
 }
 

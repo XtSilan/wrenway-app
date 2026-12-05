@@ -613,6 +613,8 @@ private fun TrafficCardMiuix(traffic: ProxyTraffic, connected: Boolean) {
                 uploadColor = TrafficUploadColor,
                 downloadColor = TrafficDownloadColor,
                 gridColor = colorScheme.onSurface.copy(alpha = 0.08f),
+                labelColor = colorScheme.onSurfaceVariantSummary,
+                windowLabel = stringResource(R.string.home_traffic_window),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(100.dp),

@@ -126,6 +126,7 @@
     <string name="home_traffic_title">Real-time traffic</string>
     <string name="home_traffic_upload">Upload</string>
     <string name="home_traffic_download">Download</string>
+    <string name="home_traffic_window">60 seconds</string>
     <string name="home_status_normal">Connected</string>
     <string name="home_current_ip">Current IP</string>
     <string name="home_ip_isp">ISP</string>

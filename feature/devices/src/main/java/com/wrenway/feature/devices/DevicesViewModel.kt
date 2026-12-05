@@ -6,12 +6,21 @@ import androidx.lifecycle.viewModelScope
 import com.wrenway.core.data.WrenwayGraph
 import com.wrenway.core.model.Device
 import com.wrenway.core.model.Subscription
+import com.wrenway.core.model.TrafficHistory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+@Immutable
+data class DeviceTrafficState(
+    val range: UsageRange = UsageRange.DAY,
+    val history: TrafficHistory? = null,
+    val loading: Boolean = false,
+    val error: String? = null,
+)
 
 @Immutable
 data class DevicesUiState(
@@ -27,7 +36,15 @@ data class DevicesUiState(
     val saving: Boolean = false,
     val deletingId: String? = null,
     val createdSubscription: Subscription? = null,
+    val traffic: Map<String, DeviceTrafficState> = emptyMap(),
 )
+
+internal val UsageRange.apiValue: String
+    get() = when (this) {
+        UsageRange.DAY -> "24h"
+        UsageRange.WEEK -> "7d"
+        UsageRange.MONTH -> "30d"
+    }
 
 class DevicesViewModel : ViewModel() {
     private val repository = WrenwayGraph.container.repository
@@ -80,6 +97,49 @@ class DevicesViewModel : ViewModel() {
         }
     }
 
+    /** Loads the traffic history once per detail visit; cached until the range changes. */
+    fun ensureTraffic(deviceId: String) {
+        val current = _uiState.value.traffic[deviceId]
+        if (current?.history != null || current?.loading == true) return
+        loadTraffic(deviceId, current?.range ?: UsageRange.DAY)
+    }
+
+    fun selectTrafficRange(deviceId: String, range: UsageRange) {
+        val current = _uiState.value.traffic[deviceId]
+        updateTraffic(deviceId) { it.copy(range = range) }
+        if (current?.loading == true && current.range == range) return
+        loadTraffic(deviceId, range)
+    }
+
+    fun retryTraffic(deviceId: String) {
+        loadTraffic(deviceId, _uiState.value.traffic[deviceId]?.range ?: UsageRange.DAY)
+    }
+
+    private fun loadTraffic(deviceId: String, range: UsageRange) {
+        updateTraffic(deviceId) { it.copy(range = range, loading = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val history = repository.trafficHistory(deviceId, range.apiValue)
+                updateTraffic(deviceId) {
+                    if (it.range == range) it.copy(history = history, loading = false, error = null) else it
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                updateTraffic(deviceId) {
+                    it.copy(loading = false, error = error.message ?: "加载流量失败")
+                }
+            }
+        }
+    }
+
+    private fun updateTraffic(deviceId: String, transform: (DeviceTrafficState) -> DeviceTrafficState) {
+        _uiState.update { state ->
+            val current = state.traffic[deviceId] ?: DeviceTrafficState()
+            state.copy(traffic = state.traffic + (deviceId to transform(current)))
+        }
+    }
+
     fun moveDevice(from: Int, to: Int) {
         val devices = _uiState.value.devices
         if (from !in devices.indices || to !in devices.indices || from == to) return
@@ -124,6 +184,7 @@ class DevicesViewModel : ViewModel() {
                     current.copy(
                         devices = current.devices.filterNot { it.id == id },
                         subscriptions = current.subscriptions.filterNot { it.deviceId == id },
+                        traffic = current.traffic - id,
                         deletingId = null,
                     )
                 }
