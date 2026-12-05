@@ -53,6 +53,33 @@ class GitHubReleaseParserTest {
     }
 
     @Test
+    fun `prefers universal apk and matching checksum among abi assets`() {
+        val universal = GitHubAssetDto(
+            name = "Wrenway_v2.0.4_20004.apk",
+            downloadUrl = "https://example.com/universal.apk",
+        )
+        val arm64 = GitHubAssetDto(
+            name = "Wrenway_v2.0.4_20004-arm64-v8a.apk",
+            downloadUrl = "https://example.com/arm64.apk",
+        )
+        val universalChecksum = GitHubAssetDto(
+            name = "Wrenway_v2.0.4_20004.apk.sha256",
+            downloadUrl = "https://example.com/universal.apk.sha256",
+        )
+        val arm64Checksum = GitHubAssetDto(
+            name = "Wrenway_v2.0.4_20004-arm64-v8a.apk.sha256",
+            downloadUrl = "https://example.com/arm64.apk.sha256",
+        )
+        val release = GitHubReleaseDto(
+            tagName = "v2.0.4",
+            assets = listOf(arm64, arm64Checksum, universal, universalChecksum),
+        )
+
+        assertEquals(universal, GitHubReleaseParser.parse(release)?.apk)
+        assertEquals(universalChecksum, GitHubReleaseParser.checksumAsset(release))
+    }
+
+    @Test
     fun `finds checksum asset`() {
         val checksum = GitHubAssetDto(
             name = "Wrenway_v2.0.1_20001.apk.sha256",

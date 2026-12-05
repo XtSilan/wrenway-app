@@ -15,7 +15,11 @@ internal object GitHubReleaseParser {
     )
 
     fun parse(release: GitHubReleaseDto): Parsed? {
+        // Prefer the universal APK when the release also carries per-ABI
+        // assets, so every device can install the same update package.
         val apk = release.assets.firstOrNull {
+            isUniversalApk(it.name) && it.downloadUrl.isNotBlank()
+        } ?: release.assets.firstOrNull {
             it.name.endsWith(".apk", ignoreCase = true) && it.downloadUrl.isNotBlank()
         } ?: return null
 
@@ -34,10 +38,21 @@ internal object GitHubReleaseParser {
         )
     }
 
-    fun checksumAsset(release: GitHubReleaseDto): GitHubAssetDto? =
-        release.assets.firstOrNull {
+    fun checksumAsset(release: GitHubReleaseDto): GitHubAssetDto? {
+        val checksums = release.assets.filter {
             it.name.endsWith(".sha256", ignoreCase = true) && it.downloadUrl.isNotBlank()
         }
+        val apk = parse(release)?.apk
+        return checksums.firstOrNull {
+            apk != null && it.name.equals(apk.name + ".sha256", ignoreCase = true)
+        } ?: checksums.firstOrNull()
+    }
+
+    private fun isUniversalApk(name: String): Boolean {
+        if (!name.endsWith(".apk", ignoreCase = true)) return false
+        val lower = name.lowercase()
+        return listOf("-arm64-v8a", "-armeabi-v7a", "-x86", "-x86_64").none { lower.contains(it) }
+    }
 
     fun sha256FromDigest(digest: String?): String? {
         val value = digest?.trim()?.takeIf { it.startsWith(digestPrefix, ignoreCase = true) }
