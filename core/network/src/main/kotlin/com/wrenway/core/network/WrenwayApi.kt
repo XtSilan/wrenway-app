@@ -95,6 +95,19 @@ class WrenwayApi internal constructor(
         execute("POST", "api/v1/devices/$id/agent/update", "{}")
     }
 
+    suspend fun createTransportLease(deviceId: String, transport: String): TransportLeaseResponse =
+        decode(
+            execute(
+                "POST",
+                "api/v1/devices/$deviceId/transport/lease",
+                encode(TransportLeaseRequest(transport)),
+            ),
+        )
+
+    suspend fun releaseTransportLease(deviceId: String) {
+        execute("DELETE", "api/v1/devices/$deviceId/transport/lease")
+    }
+
     suspend fun allSubscriptions(): SubscriptionsResponse =
         decode(execute("GET", "api/v1/subscriptions"))
 

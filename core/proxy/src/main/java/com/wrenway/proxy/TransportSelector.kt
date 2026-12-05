@@ -5,6 +5,8 @@ import com.github.kr328.clash.core.Clash
 import com.github.kr328.clash.core.model.ProxySort
 
 internal object TransportSelector {
+    fun hasGroup(): Boolean = findTransportGroup() != null
+
     fun apply(preference: TransportPreference): Boolean {
         val group = findTransportGroup()
         if (group == null) {

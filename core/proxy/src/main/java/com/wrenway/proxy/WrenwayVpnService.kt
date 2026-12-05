@@ -90,7 +90,9 @@ class WrenwayVpnService : VpnService(), CoroutineScope by CoroutineScope(Supervi
                     Log.w("Apply proxy mode ${settings.mode} failed")
                 }
 
-                if (!TransportSelector.apply(settings.transportPreference)) {
+                if (TransportSelector.hasGroup() &&
+                    !TransportSelector.apply(settings.transportPreference)
+                ) {
                     Log.w("Apply transport preference ${settings.transportPreference} skipped")
                 }
             }

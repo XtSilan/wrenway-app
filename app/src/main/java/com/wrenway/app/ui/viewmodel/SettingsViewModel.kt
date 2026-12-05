@@ -18,7 +18,6 @@ import com.wrenway.app.ui.screen.settings.SettingsUiState
 import com.wrenway.core.designsystem.theme.ColorMode
 import com.wrenway.core.designsystem.util.LocaleHelper
 import com.wrenway.core.designsystem.util.findActivity
-import com.wrenway.proxy.ProxyController
 import com.wrenway.proxy.ProxyOverrides
 import com.wrenway.proxy.ProxySettings
 import com.wrenway.proxy.TransportPreference
@@ -252,9 +251,6 @@ class SettingsViewModel(
         if (proxySettings?.transportPreference == value) return
         proxySettings?.transportPreference = value
         _uiState.update { it.copy(transportPreference = value) }
-        viewModelScope.launch {
-            ProxyController.applyTransport(wrenwayApp, value)
-        }
     }
 
     fun setTunStackIndex(index: Int) {

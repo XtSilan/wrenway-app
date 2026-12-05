@@ -14,27 +14,32 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import com.wrenway.app.R
 import com.wrenway.app.wrenwayApp
 import com.wrenway.app.ui.screen.home.HomeNotice
 import com.wrenway.app.ui.screen.home.HomeUiState
 import com.wrenway.app.ui.screen.home.SystemInfo
+import com.wrenway.core.data.ConnectionProbe
 import com.wrenway.core.data.IpInfoRepository
 import com.wrenway.core.data.WrenwayGraph
 import com.wrenway.core.designsystem.util.getAppVersion
 import com.wrenway.core.designsystem.util.resolveDeviceName
 import com.wrenway.core.model.Device
 import com.wrenway.core.model.DeviceStatus
+import com.wrenway.core.model.TransportLease
 import com.wrenway.feature.devices.DeviceOrderStore
 import com.wrenway.proxy.ProxyController
 import com.wrenway.proxy.ProxyMode
 import com.wrenway.proxy.ProxyRuntime
 import com.wrenway.proxy.ProxySettings
 import com.wrenway.proxy.ProxyState
+import com.wrenway.proxy.TransportPreference
 import java.util.concurrent.atomic.AtomicLong
 
 class HomeViewModel : ViewModel() {
@@ -53,6 +58,14 @@ class HomeViewModel : ViewModel() {
     private var ipInfoJob: Job? = null
     private val noticeIds = AtomicLong()
     private var lastFailure: String? = null
+
+    private val connectionProbe = ConnectionProbe()
+    private var leaseRenewalJob: Job? = null
+    private var effectiveTransport = ""
+    private var activeLeaseId: String? = null
+    private var leaseRequestTransport = ""
+    private var leaseDeviceId = ""
+    private var fallbackInProgress = false
 
     init {
         viewModelScope.launch {
@@ -73,6 +86,12 @@ class HomeViewModel : ViewModel() {
                         lastFailure = proxy.message
                         showNotice(wrenwayApp.getString(R.string.home_notice_proxy_failed, proxy.message))
                     }
+                    // A fixed transport that fails to start must free its
+                    // temporary relay immediately; the TTL is only a fallback.
+                    if (!fallbackInProgress && activeLeaseId != null) {
+                        val deviceId = leaseDeviceId
+                        viewModelScope.launch { releaseLease(deviceId) }
+                    }
                 } else {
                     lastFailure = null
                 }
@@ -83,9 +102,13 @@ class HomeViewModel : ViewModel() {
                         while (isActive) {
                             val elapsed =
                                 (SystemClock.elapsedRealtime() - ProxyRuntime.connectedAtElapsed) / 1000
-                            val transport = withContext(Dispatchers.IO) {
-                                ProxyController.currentTransportLabel()
-                            }.orEmpty()
+                            val transport = if (effectiveTransport.isNotBlank()) {
+                                effectiveTransport
+                            } else {
+                                withContext(Dispatchers.IO) {
+                                    ProxyController.currentTransportLabel()
+                                }.orEmpty()
+                            }
                             _uiState.update {
                                 it.copy(
                                     connectedSeconds = elapsed.coerceAtLeast(0),
@@ -152,18 +175,54 @@ class HomeViewModel : ViewModel() {
 
     fun selectDevice(device: Device) {
         val state = _uiState.value
+        if (state.selectedDeviceId == device.id) return
         if (state.connected || state.connecting) {
-            showNotice(wrenwayApp.getString(R.string.home_notice_disconnect_first))
+            switchDevice(device)
             return
         }
         proxySettings.deviceId = device.id
         _uiState.update { it.copy(selectedDeviceId = device.id) }
     }
 
+    private fun switchDevice(device: Device) {
+        viewModelScope.launch {
+            val previousId = _uiState.value.selectedDeviceId
+            _uiState.update { it.copy(actionLoading = true) }
+            try {
+                ProxyController.stop(wrenwayApp)
+                waitDisconnected()
+                releaseLease(previousId)
+                proxySettings.deviceId = device.id
+                _uiState.update { it.copy(selectedDeviceId = device.id) }
+                connectWithPreference(device, _uiState.value.proxyMode)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                showNotice(
+                    wrenwayApp.getString(
+                        R.string.home_notice_connect_failed,
+                        error.message ?: "unknown",
+                    ),
+                )
+            } finally {
+                _uiState.update { it.copy(actionLoading = false) }
+            }
+        }
+    }
+
     fun onCapsuleClick(requestPermission: (Intent) -> Unit) {
         val state = _uiState.value
         if (state.connected || state.connecting) {
+            val deviceId = state.selectedDeviceId
             ProxyController.stop(wrenwayApp)
+            viewModelScope.launch {
+                _uiState.update { it.copy(actionLoading = true) }
+                try {
+                    releaseLease(deviceId)
+                } finally {
+                    _uiState.update { it.copy(actionLoading = false) }
+                }
+            }
             return
         }
 
@@ -209,12 +268,7 @@ class HomeViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.update { it.copy(actionLoading = true) }
             try {
-                val yaml = repository.fetchDeviceProfile(device)
-                if (!yaml.contains("proxies:")) {
-                    showNotice(wrenwayApp.getString(R.string.home_notice_profile_invalid))
-                    return@launch
-                }
-                ProxyController.connect(wrenwayApp, yaml, state.proxyMode, device.id)
+                connectWithPreference(device, state.proxyMode)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -228,6 +282,181 @@ class HomeViewModel : ViewModel() {
                 _uiState.update { it.copy(actionLoading = false) }
             }
         }
+    }
+
+    private suspend fun connectWithPreference(device: Device, mode: ProxyMode) {
+        val preference = proxySettings.transportPreference
+        val lease = repository.prepareTransport(device.id, transportApiValue(preference))
+        if (lease.legacy) {
+            // Legacy dual-transport Agents keep both nodes and the fallback
+            // group; the Mihomo selector still chooses the transport.
+            cancelLeaseRenewal()
+            effectiveTransport = ""
+            activeLeaseId = null
+            leaseRequestTransport = ""
+            leaseDeviceId = ""
+            connectProfile(device, mode)
+            return
+        }
+        applyLease(device, lease, preference)
+        ProxyController.connect(wrenwayApp, fetchProfile(device) ?: return, mode, device.id)
+        if (preference == TransportPreference.AUTO && lease.effectiveTransport == "hysteria2") {
+            verifyHysteria2AndFallback(device, mode)
+        } else if (preference != TransportPreference.AUTO && lease.leaseId != null) {
+            // A fixed choice never auto-switches. Only a temporary relay needs
+            // to be released if the service failed to start.
+            if (!awaitConnected(20_000) && ProxyRuntime.state.value is ProxyState.Failed) {
+                releaseLease(device.id)
+            }
+        }
+    }
+
+    private suspend fun connectProfile(device: Device, mode: ProxyMode) {
+        val yaml = fetchProfile(device) ?: return
+        ProxyController.connect(wrenwayApp, yaml, mode, device.id)
+    }
+
+    private suspend fun fetchProfile(device: Device): String? {
+        val yaml = repository.fetchDeviceProfile(device)
+        if (!yaml.contains("proxies:")) {
+            showNotice(wrenwayApp.getString(R.string.home_notice_profile_invalid))
+            return null
+        }
+        return yaml
+    }
+
+    private fun applyLease(
+        device: Device,
+        lease: TransportLease,
+        preference: TransportPreference,
+    ) {
+        effectiveTransport = transportDisplayName(lease.effectiveTransport)
+        activeLeaseId = lease.leaseId
+        leaseRequestTransport = transportApiValue(preference)
+        leaseDeviceId = device.id
+        if (lease.leaseId != null) {
+            startLeaseRenewal()
+        } else {
+            cancelLeaseRenewal()
+        }
+    }
+
+    private suspend fun verifyHysteria2AndFallback(device: Device, mode: ProxyMode) {
+        // LAN mode only routes private ranges, so a public 204 probe cannot
+        // verify the tunnel. Keep the user's choice instead of false-switching.
+        if (proxySettings.mode == ProxyMode.LAN) return
+        val connected = awaitConnected(15_000)
+        var healthy = false
+        if (connected) {
+            // The app is excluded from its own VPN, so the probe must go
+            // through the Mihomo mixed listener configured by ProxyOverrides.
+            val port = proxySettings.mixedPort.takeIf { it > 0 } ?: return
+            healthy = connectionProbe.check(port)
+            if (!healthy) {
+                delay(800)
+                healthy = connectionProbe.check(port)
+            }
+        }
+        if (healthy || fallbackInProgress) return
+        // The user disconnected while the probe was running.
+        if (ProxyRuntime.state.value is ProxyState.Disconnected) return
+
+        fallbackInProgress = true
+        try {
+            showNotice(wrenwayApp.getString(R.string.home_notice_hy2_fallback))
+            ProxyController.stop(wrenwayApp)
+            waitDisconnected()
+            releaseLease(device.id)
+            val fallback = repository.prepareTransport(device.id, "vless")
+            if (fallback.legacy || fallback.effectiveTransport != "vless") {
+                showNotice(
+                    wrenwayApp.getString(
+                        R.string.home_notice_connect_failed,
+                        "VLESS unavailable",
+                    ),
+                )
+                return
+            }
+            effectiveTransport = transportDisplayName(fallback.effectiveTransport)
+            activeLeaseId = fallback.leaseId
+            leaseRequestTransport = "vless"
+            leaseDeviceId = device.id
+            if (fallback.leaseId != null) {
+                startLeaseRenewal()
+            } else {
+                cancelLeaseRenewal()
+            }
+            ProxyController.connect(wrenwayApp, fetchProfile(device) ?: return, mode, device.id)
+        } finally {
+            fallbackInProgress = false
+        }
+    }
+
+    private suspend fun awaitConnected(timeoutMs: Long): Boolean {
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
+        var seenActive = false
+        while (SystemClock.elapsedRealtime() < deadline) {
+            when (val current = ProxyRuntime.state.value) {
+                ProxyState.Connected -> return true
+                is ProxyState.Failed -> return false
+                ProxyState.Connecting -> seenActive = true
+                ProxyState.Disconnected -> if (seenActive) return false
+            }
+            delay(200)
+        }
+        return false
+    }
+
+    private suspend fun waitDisconnected() {
+        withTimeoutOrNull(5_000) {
+            ProxyRuntime.state.first { it is ProxyState.Disconnected }
+        }
+    }
+
+    private fun startLeaseRenewal() {
+        leaseRenewalJob?.cancel()
+        val deviceId = leaseDeviceId
+        val transport = leaseRequestTransport
+        if (deviceId.isBlank() || transport.isBlank() || activeLeaseId == null) return
+        leaseRenewalJob = viewModelScope.launch {
+            while (isActive) {
+                delay(4 * 60 * 1000L)
+                if (ProxyRuntime.state.value != ProxyState.Connected ||
+                    _uiState.value.selectedDeviceId != deviceId
+                ) {
+                    return@launch
+                }
+                runCatching { repository.prepareTransport(deviceId, transport) }
+                    .onSuccess { renewed -> activeLeaseId = renewed.leaseId }
+            }
+        }
+    }
+
+    private fun cancelLeaseRenewal() {
+        leaseRenewalJob?.cancel()
+        leaseRenewalJob = null
+    }
+
+    private suspend fun releaseLease(deviceId: String?) {
+        cancelLeaseRenewal()
+        activeLeaseId = null
+        leaseRequestTransport = ""
+        leaseDeviceId = ""
+        effectiveTransport = ""
+        if (deviceId.isNullOrBlank()) return
+        runCatching { repository.releaseTransportLease(deviceId) }
+    }
+
+    private fun transportApiValue(preference: TransportPreference): String = when (preference) {
+        TransportPreference.AUTO -> "auto"
+        TransportPreference.HYSTERIA2 -> "hysteria2"
+        TransportPreference.VLESS -> "vless"
+    }
+
+    private fun transportDisplayName(transport: String): String = when (transport) {
+        "hysteria2" -> "HY2"
+        "vless" -> "VLESS"
+        else -> ""
     }
 
     fun notifyVpnDenied() {

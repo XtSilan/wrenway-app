@@ -138,6 +138,7 @@
     <string name="home_notice_profile_unavailable">裝置沒有可用的訂閱位址</string>
     <string name="home_notice_profile_invalid">裝置訂閱設定無法使用</string>
     <string name="home_notice_connect_failed">連線失敗：%1$s</string>
+    <string name="home_notice_hy2_fallback">HY2 無法使用，已暫時切換到 VLESS</string>
     <string name="home_notice_proxy_failed">代理啟動失敗：%1$s</string>
     <string name="home_notice_mode_failed">切換模式失敗，請重新連線</string>
     <string name="home_notice_devices_failed">載入裝置失敗：%1$s</string>

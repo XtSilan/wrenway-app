@@ -140,6 +140,7 @@
     <string name="home_notice_profile_unavailable">This device has no subscription URL</string>
     <string name="home_notice_profile_invalid">The device subscription is not usable</string>
     <string name="home_notice_connect_failed">Connection failed: %1$s</string>
+    <string name="home_notice_hy2_fallback">HY2 is unreachable; switched to a temporary VLESS line</string>
     <string name="home_notice_proxy_failed">Proxy failed: %1$s</string>
     <string name="home_notice_mode_failed">Failed to switch mode, reconnect and try again</string>
     <string name="home_notice_devices_failed">Failed to load devices: %1$s</string>
