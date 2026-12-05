@@ -85,6 +85,9 @@ fun DeviceDetailLoadingMiuix(innerPadding: PaddingValues) {
 fun DeviceDetailBodyMiuix(
     device: Device,
     subscriptions: List<Subscription>,
+    traffic: DeviceTrafficState,
+    onRangeChange: (UsageRange) -> Unit,
+    onRetryTraffic: () -> Unit,
     onOpenSubscription: (Subscription) -> Unit,
 ) {
     Column(
@@ -96,7 +99,12 @@ fun DeviceDetailBodyMiuix(
         Spacer(Modifier.height(12.dp))
         DeviceOverviewCardMiuix(device)
         Spacer(Modifier.height(12.dp))
-        UsageCardMiuix()
+        UsageCardMiuix(
+            traffic = traffic,
+            subscriptions = subscriptions,
+            onRangeChange = onRangeChange,
+            onRetry = onRetryTraffic,
+        )
         Spacer(Modifier.height(18.dp))
         SubscriptionSectionMiuix(subscriptions, onOpenSubscription)
         Spacer(Modifier.height(24.dp))
@@ -244,11 +252,26 @@ private fun DeviceOverviewCardMiuix(device: Device) {
 }
 
 @Composable
-private fun UsageCardMiuix() {
-    var range by remember { mutableStateOf(UsageRange.DAY) }
+private fun UsageCardMiuix(
+    traffic: DeviceTrafficState,
+    subscriptions: List<Subscription>,
+    onRangeChange: (UsageRange) -> Unit,
+    onRetry: () -> Unit,
+) {
+    val range = traffic.range
     var rangeMenu by remember { mutableStateOf(false) }
-    // Traffic trend API is not available yet; render zeros so the layout stays stable.
-    val chartPoints = remember { List(24) { 0f } }
+    val history = traffic.history
+    val points = history?.points.orEmpty()
+    val downloadBytes = if (history != null) {
+        history.totalDownloadBytes
+    } else {
+        subscriptions.sumOf { it.traffic.downloadBytes }
+    }
+    val uploadBytes = if (history != null) {
+        history.totalUploadBytes
+    } else {
+        subscriptions.sumOf { it.traffic.uploadBytes }
+    }
     val rangeLabel = stringResource(
         when (range) {
             UsageRange.DAY -> R.string.usage_24h
@@ -317,8 +340,8 @@ private fun UsageCardMiuix() {
                                     optionSize = UsageRange.entries.size,
                                     index = index,
                                 ) {
-                                    range = option
                                     rangeMenu = false
+                                    onRangeChange(option)
                                 }
                             }
                         }
@@ -334,7 +357,7 @@ private fun UsageCardMiuix() {
                     UsageStatMiuix(
                         icon = MiuixIcons.Download,
                         tint = UsageDownloadColor,
-                        value = "0 MB",
+                        value = formatBytes(downloadBytes),
                         label = stringResource(R.string.usage_download),
                         modifier = Modifier.weight(1f),
                     )
@@ -342,19 +365,38 @@ private fun UsageCardMiuix() {
                     UsageStatMiuix(
                         icon = MiuixIcons.UploadCloud,
                         tint = UsageUploadColor,
-                        value = "0 MB",
+                        value = formatBytes(uploadBytes),
                         label = stringResource(R.string.usage_upload),
                         modifier = Modifier.weight(1f),
                     )
                 }
                 Spacer(Modifier.width(10.dp))
                 UsageAreaChart(
-                    points = chartPoints,
-                    lineColor = colorScheme.primary.copy(alpha = 0.55f),
-                    fillColor = colorScheme.primary.copy(alpha = 0.12f),
+                    points = points,
+                    range = range,
+                    uploadColor = UsageUploadColor,
+                    downloadColor = UsageDownloadColor,
+                    gridColor = colorScheme.onSurface.copy(alpha = 0.10f),
+                    labelColor = colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier
                         .weight(1f)
-                        .height(64.dp),
+                        .height(104.dp),
+                )
+            }
+            if (traffic.error != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.usage_load_failed),
+                    fontSize = 10.sp,
+                    color = colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.clickable(onClick = onRetry),
+                )
+            } else if (traffic.loading && history == null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.detail_loading),
+                    fontSize = 10.sp,
+                    color = colorScheme.onSurfaceVariantSummary,
                 )
             }
         }

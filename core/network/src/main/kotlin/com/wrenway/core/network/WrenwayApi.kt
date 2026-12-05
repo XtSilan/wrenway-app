@@ -98,6 +98,9 @@ class WrenwayApi internal constructor(
     suspend fun allSubscriptions(): SubscriptionsResponse =
         decode(execute("GET", "api/v1/subscriptions"))
 
+    suspend fun trafficHistory(deviceId: String, range: String): TrafficHistoryDto =
+        decode(execute("GET", "api/v1/devices/$deviceId/traffic?range=$range"))
+
     suspend fun subscriptions(deviceId: String): SubscriptionsResponse =
         decode(execute("GET", "api/v1/devices/$deviceId/subscriptions"))
 

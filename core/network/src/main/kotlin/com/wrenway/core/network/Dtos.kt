@@ -210,6 +210,20 @@ data class SubscriptionDto(
 data class SubscriptionsResponse(val subscriptions: List<SubscriptionDto> = emptyList())
 
 @Serializable
+data class TrafficHistoryDto(
+    val range: String = "",
+    @SerialName("bucket_seconds") val bucketSeconds: Long = 0,
+    val points: List<TrafficPointDto> = emptyList(),
+)
+
+@Serializable
+data class TrafficPointDto(
+    val ts: String = "",
+    @SerialName("upload_bytes") val uploadBytes: Long = 0,
+    @SerialName("download_bytes") val downloadBytes: Long = 0,
+)
+
+@Serializable
 data class PairingSessionResponse(val session: PairingSessionDto)
 
 @Serializable

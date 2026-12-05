@@ -96,4 +96,5 @@
     <string name="copy">Copy</string>
     <string name="copied">Copied</string>
     <string name="no_traffic_data">No traffic data</string>
+    <string name="usage_load_failed">Traffic history unavailable. Tap to retry.</string>
 </resources>

@@ -124,6 +124,7 @@
     <string name="home_traffic_title">实时流量</string>
     <string name="home_traffic_upload">上传</string>
     <string name="home_traffic_download">下载</string>
+    <string name="home_traffic_window">60 秒</string>
     <string name="home_status_normal">正常连接</string>
     <string name="home_current_ip">当前 IP</string>
     <string name="home_ip_isp">网络服务商</string>

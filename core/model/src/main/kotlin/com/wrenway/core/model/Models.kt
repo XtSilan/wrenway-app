@@ -35,6 +35,21 @@ data class TrafficUsage(
         get() = limitBytes?.let { (it - usedBytes).coerceAtLeast(0L) }
 }
 
+data class TrafficPoint(
+    val timestamp: String,
+    val uploadBytes: Long,
+    val downloadBytes: Long,
+)
+
+data class TrafficHistory(
+    val range: String,
+    val bucketSeconds: Long,
+    val points: List<TrafficPoint>,
+) {
+    val totalUploadBytes: Long get() = points.sumOf { it.uploadBytes }
+    val totalDownloadBytes: Long get() = points.sumOf { it.downloadBytes }
+}
+
 data class AppRelease(
     val versionName: String,
     val versionCode: Int,

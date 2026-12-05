@@ -6,6 +6,8 @@ import com.wrenway.core.model.Device
 import com.wrenway.core.model.DeviceStatus
 import com.wrenway.core.model.Subscription
 import com.wrenway.core.model.SubscriptionStatus
+import com.wrenway.core.model.TrafficHistory
+import com.wrenway.core.model.TrafficPoint
 import com.wrenway.core.model.TrafficUsage
 import com.wrenway.core.model.User
 import com.wrenway.core.network.AppReleaseDto
@@ -15,6 +17,7 @@ import com.wrenway.core.network.PairingClaimRequest
 import com.wrenway.core.network.PairingSessionDto
 import com.wrenway.core.network.QrApproveRequest
 import com.wrenway.core.network.SubscriptionDto
+import com.wrenway.core.network.TrafficHistoryDto
 import com.wrenway.core.network.UpdateDeviceRequest
 import com.wrenway.core.network.UpdateSubscriptionRequest
 import com.wrenway.core.network.WrenwayApi
@@ -90,6 +93,9 @@ class WrenwayRepository(
         return subscription
     }
 
+    suspend fun trafficHistory(deviceId: String, range: String): TrafficHistory =
+        api.trafficHistory(deviceId, range).toTrafficHistory()
+
     suspend fun latestAppRelease(): AppRelease = publicApi.appLatest().toAppRelease()
 
     suspend fun fetchDeviceProfile(device: Device): String {
@@ -131,6 +137,12 @@ private fun com.wrenway.core.network.UserDto.toUser(): User = User(
     name = displayName?.takeIf { it.isNotBlank() } ?: email?.takeIf { it.isNotBlank() } ?: "Wrenway 用户",
     email = email,
     avatarUrl = avatarUrl,
+)
+
+private fun TrafficHistoryDto.toTrafficHistory(): TrafficHistory = TrafficHistory(
+    range = range,
+    bucketSeconds = bucketSeconds,
+    points = points.map { TrafficPoint(it.ts, it.uploadBytes, it.downloadBytes) },
 )
 
 private fun AppReleaseDto.toAppRelease(): AppRelease = AppRelease(
