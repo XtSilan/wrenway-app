@@ -215,14 +215,9 @@ class HomeViewModel : ViewModel() {
         if (state.connected || state.connecting) {
             val deviceId = state.selectedDeviceId
             ProxyController.stop(wrenwayApp)
-            viewModelScope.launch {
-                _uiState.update { it.copy(actionLoading = true) }
-                try {
-                    releaseLease(deviceId)
-                } finally {
-                    _uiState.update { it.copy(actionLoading = false) }
-                }
-            }
+            // Release in the background; the TTL is the fallback if the app or
+            // network dies before the request completes.
+            viewModelScope.launch { releaseLease(deviceId) }
             return
         }
 
