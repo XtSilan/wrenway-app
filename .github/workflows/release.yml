@@ -44,7 +44,7 @@ jobs:
             exit 1
           fi
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/wrenway-release.keystore"
-      - name: Build signed release APK
+      - name: Build signed release APKs
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/wrenway-release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
@@ -59,15 +59,35 @@ jobs:
           ./gradlew :app:assembleRelease --no-daemon --console=plain \
             -PwrenwayVersionName="$version" \
             -PwrenwayVersionCode="$version_code"
-          apk=$(find app/build/outputs/apk/release -name '*.apk' -type f | head -n1)
-          test -n "$apk"
-          cp "$apk" "Wrenway_v${version}_${version_code}.apk"
+          out="app/build/outputs/apk/release"
+          # The universal APK is the first asset so the in-app updater picks a
+          # build that works on every ABI.
+          universal=$(find "$out" -name '*-universal-release.apk' -type f | head -n1)
+          test -n "$universal"
+          cp "$universal" "Wrenway_v${version}_${version_code}.apk"
           sha256sum "Wrenway_v${version}_${version_code}.apk" > "Wrenway_v${version}_${version_code}.apk.sha256"
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            apk=$(find "$out" -name "*-${abi}-release.apk" -type f | head -n1)
+            test -n "$apk"
+            target="Wrenway_v${version}_${version_code}-${abi}.apk"
+            cp "$apk" "$target"
+            sha256sum "$target" > "$target.sha256"
+          done
+          ls -lh Wrenway_v*
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: |
           git log -1 --pretty=%B > release-notes.md
-          gh release create "$GITHUB_REF_NAME" Wrenway_v*.apk Wrenway_v*.apk.sha256 \
+          version="${GITHUB_REF_NAME#v}"
+          IFS=. read -r major minor patch <<< "$version"
+          version_code=$((major * 10000 + minor * 100 + patch))
+          base="Wrenway_v${version}_${version_code}"
+          gh release create "$GITHUB_REF_NAME" \
+            "${base}.apk" "${base}.apk.sha256" \
+            "${base}-arm64-v8a.apk" "${base}-arm64-v8a.apk.sha256" \
+            "${base}-armeabi-v7a.apk" "${base}-armeabi-v7a.apk.sha256" \
+            "${base}-x86.apk" "${base}-x86.apk.sha256" \
+            "${base}-x86_64.apk" "${base}-x86_64.apk.sha256" \
             --title "$GITHUB_REF_NAME" \
             --notes-file release-notes.md
