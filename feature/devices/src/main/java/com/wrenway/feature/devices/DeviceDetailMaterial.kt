@@ -94,13 +94,6 @@ fun DeviceDetailBodyMaterial(
     ) {
         Spacer(Modifier.height(12.dp))
         DeviceOverviewCardMaterial(device)
-        Spacer(Modifier.height(12.dp))
-        UsageCardMaterial(
-            traffic = traffic,
-            subscriptions = subscriptions,
-            onRangeChange = onRangeChange,
-            onRetry = onRetryTraffic,
-        )
         Spacer(Modifier.height(18.dp))
         SubscriptionSectionMaterial(subscriptions, onOpenSubscription)
         Spacer(Modifier.height(24.dp))

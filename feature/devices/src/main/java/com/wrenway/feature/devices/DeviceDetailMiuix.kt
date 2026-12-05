@@ -98,13 +98,6 @@ fun DeviceDetailBodyMiuix(
     ) {
         Spacer(Modifier.height(12.dp))
         DeviceOverviewCardMiuix(device)
-        Spacer(Modifier.height(12.dp))
-        UsageCardMiuix(
-            traffic = traffic,
-            subscriptions = subscriptions,
-            onRangeChange = onRangeChange,
-            onRetry = onRetryTraffic,
-        )
         Spacer(Modifier.height(18.dp))
         SubscriptionSectionMiuix(subscriptions, onOpenSubscription)
         Spacer(Modifier.height(24.dp))

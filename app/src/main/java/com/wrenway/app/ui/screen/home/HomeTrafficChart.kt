@@ -111,11 +111,6 @@ internal fun LiveTrafficChart(
                 samples = samples,
                 downloadPoints = downloadPoints,
                 uploadPoints = uploadPoints,
-                plotWidth = plotWidth,
-                plotBottom = plotBottom,
-                topInset = topInset,
-                textMeasurer = textMeasurer,
-                labelColor = labelColor,
             )
         }
 
@@ -145,11 +140,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPeak(
     samples: List<TrafficSample>,
     downloadPoints: List<Offset>,
     uploadPoints: List<Offset>,
-    plotWidth: Float,
-    plotBottom: Float,
-    topInset: Float,
-    textMeasurer: androidx.compose.ui.text.TextMeasurer,
-    labelColor: Color,
 ) {
     val peakIndex = samples.indices.maxByOrNull { max(samples[it].upload, samples[it].download) }
         ?: return
@@ -162,15 +152,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPeak(
     val color = if (isDownload) TrafficDownloadColor else TrafficUploadColor
 
     drawCircle(color = color, radius = 2.5.dp.toPx(), center = point)
-
-    val label = formatBitrate(peak * 8.0)
-    val textLayout = textMeasurer.measure(
-        AnnotatedString(label),
-        TextStyle(fontSize = 9.sp, color = labelColor),
-    )
-    val x = (point.x - textLayout.size.width / 2f).coerceIn(0f, (plotWidth - textLayout.size.width).coerceAtLeast(0f))
-    val y = (point.y - textLayout.size.height - 4.dp.toPx()).coerceIn(topInset, plotBottom - textLayout.size.height)
-    drawText(textLayoutResult = textLayout, topLeft = Offset(x, y))
 }
 
 private fun niceBitrateCeil(bitsPerSecond: Double): Double {
