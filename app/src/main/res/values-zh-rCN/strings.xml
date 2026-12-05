@@ -138,6 +138,7 @@
     <string name="home_notice_profile_unavailable">设备没有可用的订阅地址</string>
     <string name="home_notice_profile_invalid">设备订阅配置不可用</string>
     <string name="home_notice_connect_failed">连接失败：%1$s</string>
+    <string name="home_notice_hy2_fallback">HY2 不可用，已临时切换到 VLESS</string>
     <string name="home_notice_proxy_failed">代理启动失败：%1$s</string>
     <string name="home_notice_mode_failed">切换模式失败，请重新连接</string>
     <string name="home_notice_devices_failed">加载设备失败：%1$s</string>

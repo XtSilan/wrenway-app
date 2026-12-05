@@ -23,6 +23,14 @@ data class Device(
     val platform: String = "",
 )
 
+data class TransportLease(
+    val effectiveTransport: String = "",
+    val agentTransport: String = "",
+    val legacy: Boolean = false,
+    val leaseId: String? = null,
+    val expiresAt: String? = null,
+)
+
 data class TrafficUsage(
     val limitBytes: Long?,
     val uploadBytes: Long,

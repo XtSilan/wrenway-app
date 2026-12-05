@@ -9,7 +9,9 @@ import com.wrenway.core.model.SubscriptionStatus
 import com.wrenway.core.model.TrafficHistory
 import com.wrenway.core.model.TrafficPoint
 import com.wrenway.core.model.TrafficUsage
+import com.wrenway.core.model.TransportLease
 import com.wrenway.core.model.User
+import com.wrenway.core.network.ApiException
 import com.wrenway.core.network.AppReleaseDto
 import com.wrenway.core.network.CreateSubscriptionRequest
 import com.wrenway.core.network.DeviceDto
@@ -18,6 +20,7 @@ import com.wrenway.core.network.PairingSessionDto
 import com.wrenway.core.network.QrApproveRequest
 import com.wrenway.core.network.SubscriptionDto
 import com.wrenway.core.network.TrafficHistoryDto
+import com.wrenway.core.network.TransportLeaseResponse
 import com.wrenway.core.network.UpdateDeviceRequest
 import com.wrenway.core.network.UpdateSubscriptionRequest
 import com.wrenway.core.network.WrenwayApi
@@ -103,6 +106,23 @@ class WrenwayRepository(
         return api.downloadText(device.subscriptionUrl)
     }
 
+    suspend fun prepareTransport(deviceId: String, transport: String): TransportLease =
+        try {
+            api.createTransportLease(deviceId, transport).toTransportLease()
+        } catch (error: ApiException) {
+            // An older control plane has no lease endpoint; keep the legacy
+            // dual-transport profile path working.
+            if (error.statusCode == 404) TransportLease(legacy = true) else throw error
+        }
+
+    suspend fun releaseTransportLease(deviceId: String) {
+        try {
+            api.releaseTransportLease(deviceId)
+        } catch (error: ApiException) {
+            if (error.statusCode != 404) throw error
+        }
+    }
+
     suspend fun pairingSession(sessionId: String): PairingSessionDto =
         publicApi.pairingSession(sessionId).session
 
@@ -154,6 +174,14 @@ private fun AppReleaseDto.toAppRelease(): AppRelease = AppRelease(
     sizeBytes = sizeBytes,
     minVersionCode = minVersionCode,
     publishedAt = publishedAt,
+)
+
+private fun TransportLeaseResponse.toTransportLease(): TransportLease = TransportLease(
+    effectiveTransport = effectiveTransport,
+    agentTransport = agentTransport,
+    legacy = legacy,
+    leaseId = leaseId,
+    expiresAt = expiresAt,
 )
 
 private fun DeviceDto.toDevice(): Device {
