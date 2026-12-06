@@ -26,6 +26,9 @@
     <string name="discovered_devices">Discovered devices</string>
     <string name="searching_agents">Searching…</string>
     <string name="no_devices_found">No devices found</string>
+    <string name="scanning_lan_devices">Scanning LAN for devices…</string>
+    <string name="local_network_permission_required">Allow local network access to discover Agents.</string>
+    <string name="pair_waiting">Ready to pair</string>
     <string name="pairing_code">Pairing code</string>
     <string name="pairing_code_hint">Enter the 6-digit code shown on the Agent.</string>
     <string name="next">Next</string>

@@ -265,7 +265,8 @@ class DevicesViewModel : ViewModel() {
                 _uiState.update {
                     it.copy(
                         pairing = false,
-                        pairingError = error.message ?: "配对失败，请重试",
+                        pairingError = error.message?.takeIf { message -> message.isNotBlank() }
+                            ?: "配对失败，请重试",
                     )
                 }
             }

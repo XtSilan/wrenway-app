@@ -2,6 +2,7 @@ package com.wrenway.feature.devices
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -10,14 +11,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -38,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -45,9 +52,12 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.wrenway.core.designsystem.LocalUiMode
 import com.wrenway.core.designsystem.UiMode
+import com.wrenway.core.model.Device
+import com.wrenway.core.model.DeviceStatus
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
@@ -59,7 +69,6 @@ import top.yukonga.miuix.kmp.window.WindowBottomSheet
 private enum class AddDeviceStep {
     BROWSE,
     CODE,
-    NAME,
     PROCESSING,
     QR_LOGIN,
 }
@@ -75,19 +84,42 @@ fun AddDeviceSheet(
     onApproveLogin: (sessionId: String, secret: String, onDone: (String?) -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
-    val discovery = remember { AgentDiscoveryClient() }
+    val discovery = remember(context) { AgentDiscoveryClient(context.applicationContext) }
     var step by remember { mutableStateOf(AddDeviceStep.BROWSE) }
     var agents by remember { mutableStateOf(emptyList<DiscoveredAgent>()) }
     var selected by remember { mutableStateOf<DiscoveredAgent?>(null) }
     var code by remember { mutableStateOf("") }
-    var deviceName by remember { mutableStateOf("") }
     var qrFlow by remember { mutableStateOf(false) }
     var localError by remember { mutableStateOf<String?>(null) }
     var qrLoginDone by remember { mutableStateOf(false) }
     var qrLoginError by remember { mutableStateOf<String?>(null) }
+    var localNetworkGranted by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < 36 ||
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.ACCESS_LOCAL_NETWORK,
+                ) == PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val localNetworkLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        localNetworkGranted = granted
+        if (!granted) {
+            localError = context.getString(R.string.local_network_permission_required)
+        }
+    }
 
     LaunchedEffect(Unit) {
-        discovery.listen().collect { agents = it }
+        if (!localNetworkGranted && Build.VERSION.SDK_INT >= 36) {
+            localNetworkLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        }
+    }
+    LaunchedEffect(localNetworkGranted) {
+        if (localNetworkGranted) {
+            discovery.listen().collect { agents = it }
+        }
     }
 
     val scanOptions = remember {
@@ -101,7 +133,6 @@ fun AddDeviceSheet(
     val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
         val payload = result.contents
         if (payload.isNullOrBlank()) {
-            localError = context.getString(R.string.invalid_qr)
             return@rememberLauncherForActivityResult
         }
         val parsed = parsePairingPayload(payload)
@@ -151,7 +182,6 @@ fun AddDeviceSheet(
             agents = agents,
             selected = selected,
             code = code,
-            deviceName = deviceName,
             pairing = pairing,
             pairingError = pairingError,
             localError = localError,
@@ -159,24 +189,21 @@ fun AddDeviceSheet(
             qrLoginDone = qrLoginDone,
             qrLoginError = qrLoginError,
             onCodeChange = { value -> code = value.filter { it.isDigit() }.take(6) },
-            onNameChange = { deviceName = it },
             onSelectAgent = { agent ->
                 selected = agent
                 code = ""
-                deviceName = agent.name
                 step = AddDeviceStep.CODE
                 onTouchAgent(agent.sessionId)
             },
-            onNext = { step = AddDeviceStep.NAME },
-            onBack = { step = AddDeviceStep.BROWSE },
-            onClose = onDismiss,
-            onCreate = {
+            onNext = {
                 val agent = selected
-                if (agent != null) {
+                if (agent != null && code.length == 6) {
                     step = AddDeviceStep.PROCESSING
-                    onPair(agent.sessionId, code, null, deviceName.ifBlank { agent.name })
+                    onPair(agent.sessionId, code, null, agent.name)
                 }
             },
+            onBack = { step = AddDeviceStep.BROWSE },
+            onClose = onDismiss,
             onScan = ::startScan,
             onRetry = {
                 localError = null
@@ -210,7 +237,6 @@ private fun AddDeviceContent(
     agents: List<DiscoveredAgent>,
     selected: DiscoveredAgent?,
     code: String,
-    deviceName: String,
     pairing: Boolean,
     pairingError: String?,
     localError: String?,
@@ -218,26 +244,24 @@ private fun AddDeviceContent(
     qrLoginDone: Boolean,
     qrLoginError: String?,
     onCodeChange: (String) -> Unit,
-    onNameChange: (String) -> Unit,
     onSelectAgent: (DiscoveredAgent) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
     onClose: () -> Unit,
-    onCreate: () -> Unit,
     onScan: () -> Unit,
     onRetry: () -> Unit,
 ) {
     when (LocalUiMode.current) {
         UiMode.Miuix -> AddDeviceMiuix(
-            step, agents, selected, code, deviceName, pairing, pairingError, localError,
-            qrFlow, qrLoginDone, qrLoginError, onCodeChange, onNameChange, onSelectAgent,
-            onNext, onBack, onClose, onCreate, onScan, onRetry,
+            step, agents, selected, code, pairing, pairingError, localError,
+            qrFlow, qrLoginDone, qrLoginError, onCodeChange, onSelectAgent,
+            onNext, onBack, onClose, onScan, onRetry,
         )
 
         UiMode.Material -> AddDeviceMaterial(
-            step, agents, selected, code, deviceName, pairing, pairingError, localError,
-            qrFlow, qrLoginDone, qrLoginError, onCodeChange, onNameChange, onSelectAgent,
-            onNext, onBack, onClose, onCreate, onScan, onRetry,
+            step, agents, selected, code, pairing, pairingError, localError,
+            qrFlow, qrLoginDone, qrLoginError, onCodeChange, onSelectAgent,
+            onNext, onBack, onClose, onScan, onRetry,
         )
     }
 }
@@ -248,7 +272,6 @@ private fun AddDeviceMiuix(
     agents: List<DiscoveredAgent>,
     selected: DiscoveredAgent?,
     code: String,
-    deviceName: String,
     pairing: Boolean,
     pairingError: String?,
     localError: String?,
@@ -256,12 +279,10 @@ private fun AddDeviceMiuix(
     qrLoginDone: Boolean,
     qrLoginError: String?,
     onCodeChange: (String) -> Unit,
-    onNameChange: (String) -> Unit,
     onSelectAgent: (DiscoveredAgent) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
     onClose: () -> Unit,
-    onCreate: () -> Unit,
     onScan: () -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -292,35 +313,30 @@ private fun AddDeviceMiuix(
                 )
                 Spacer(Modifier.height(8.dp))
                 if (agents.isEmpty()) {
-                    MiuixText(
-                        text = stringResource(R.string.no_devices_found),
-                        fontSize = 12.sp,
-                        color = colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(vertical = 18.dp),
-                    )
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        items(agents, key = { it.sessionId }) { agent ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth().clickable { onSelectAgent(agent) },
-                            ) {
-                                Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                                    MiuixText(
-                                        text = agent.name,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = colorScheme.onSurface,
-                                    )
-                                    MiuixText(
-                                        text = "${agent.platform} · ${agent.agentVersion}",
-                                        fontSize = 11.sp,
-                                        color = colorScheme.onSurfaceVariantSummary,
-                                    )
-                                }
-                            }
+                        InfiniteProgressIndicator(
+                            color = colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        MiuixText(
+                            text = stringResource(R.string.scanning_lan_devices),
+                            fontSize = 12.sp,
+                            color = colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        gridItems(agents, key = { it.sessionId }) { agent ->
+                            DiscoveredAgentCardMiuix(agent) { onSelectAgent(agent) }
                         }
                     }
                 }
@@ -367,32 +383,6 @@ private fun AddDeviceMiuix(
                 }
             }
 
-            AddDeviceStep.NAME -> {
-                StepTitle(
-                    title = stringResource(R.string.agent_name),
-                    subtitle = stringResource(R.string.add_device_hint),
-                    onBack = onBack,
-                    onClose = onClose,
-                )
-                Spacer(Modifier.height(16.dp))
-                TextField(
-                    value = deviceName,
-                    onValueChange = onNameChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = stringResource(R.string.agent_name),
-                    singleLine = true,
-                )
-                Spacer(Modifier.height(16.dp))
-                Button(
-                    onClick = onCreate,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = deviceName.isNotBlank(),
-                    colors = ButtonDefaults.buttonColorsPrimary(),
-                ) {
-                    MiuixText(stringResource(R.string.finish_create))
-                }
-            }
-
             AddDeviceStep.PROCESSING -> {
                 ProcessingContent(
                     title = if (qrFlow) stringResource(R.string.scan_qr)
@@ -422,7 +412,6 @@ private fun AddDeviceMaterial(
     agents: List<DiscoveredAgent>,
     selected: DiscoveredAgent?,
     code: String,
-    deviceName: String,
     pairing: Boolean,
     pairingError: String?,
     localError: String?,
@@ -430,12 +419,10 @@ private fun AddDeviceMaterial(
     qrLoginDone: Boolean,
     qrLoginError: String?,
     onCodeChange: (String) -> Unit,
-    onNameChange: (String) -> Unit,
     onSelectAgent: (DiscoveredAgent) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
     onClose: () -> Unit,
-    onCreate: () -> Unit,
     onScan: () -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -458,30 +445,30 @@ private fun AddDeviceMaterial(
                     MaterialErrorText(localError)
                 }
                 if (agents.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.no_devices_found),
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(vertical = 18.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        items(agents, key = { it.sessionId }) { agent ->
-                            androidx.compose.material3.Card(
-                                modifier = Modifier.fillMaxWidth().clickable { onSelectAgent(agent) },
-                            ) {
-                                Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                                    Text(agent.name, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                    Text(
-                                        "${agent.platform} · ${agent.agentVersion}",
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(R.string.scanning_lan_devices),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        gridItems(agents, key = { it.sessionId }) { agent ->
+                            DiscoveredAgentCardMaterial(agent) { onSelectAgent(agent) }
                         }
                     }
                 }
@@ -526,31 +513,6 @@ private fun AddDeviceMaterial(
                 }
             }
 
-            AddDeviceStep.NAME -> {
-                MaterialStepTitle(
-                    title = stringResource(R.string.agent_name),
-                    subtitle = stringResource(R.string.add_device_hint),
-                    onBack = onBack,
-                    onClose = onClose,
-                )
-                Spacer(Modifier.height(16.dp))
-                OutlinedTextField(
-                    value = deviceName,
-                    onValueChange = onNameChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.agent_name)) },
-                    singleLine = true,
-                )
-                Spacer(Modifier.height(16.dp))
-                androidx.compose.material3.Button(
-                    onClick = onCreate,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = deviceName.isNotBlank(),
-                ) {
-                    Text(stringResource(R.string.finish_create))
-                }
-            }
-
             AddDeviceStep.PROCESSING -> {
                 ProcessingContent(
                     title = if (qrFlow) stringResource(R.string.scan_qr)
@@ -571,6 +533,122 @@ private fun AddDeviceMaterial(
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun DiscoveredAgentCardMiuix(agent: DiscoveredAgent, onClick: () -> Unit) {
+    val device = agent.asDevice()
+    val icon = rememberDeviceIcon(device)
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(521f / 375f)
+            .clickable(onClick = onClick),
+        colors = CardDefaults.defaultColors(colorScheme.surfaceContainerHigh),
+    ) {
+        Box(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+            DeviceCardIcon(
+                device = device,
+                bitmap = icon,
+                modifier = Modifier.align(Alignment.TopStart),
+            )
+            Column(modifier = Modifier.align(Alignment.BottomStart)) {
+                MiuixText(
+                    text = agent.name,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    MiuixText(
+                        text = agent.platformLabel(),
+                        modifier = Modifier.weight(1f),
+                        fontSize = 11.sp,
+                        color = colorScheme.onSurfaceVariantSummary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    MiuixText(
+                        text = stringResource(R.string.pair_waiting),
+                        fontSize = 10.sp,
+                        color = colorScheme.onSurfaceVariantSummary,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiscoveredAgentCardMaterial(agent: DiscoveredAgent, onClick: () -> Unit) {
+    val device = agent.asDevice()
+    val icon = rememberDeviceIcon(device)
+    androidx.compose.material3.Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(521f / 375f)
+            .clickable(onClick = onClick),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+    ) {
+        Box(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+            DeviceCardIcon(
+                device = device,
+                bitmap = icon,
+                modifier = Modifier.align(Alignment.TopStart),
+            )
+            Column(modifier = Modifier.align(Alignment.BottomStart)) {
+                Text(
+                    text = agent.name,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = agent.platformLabel(),
+                        modifier = Modifier.weight(1f),
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.pair_waiting),
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun DiscoveredAgent.asDevice(): Device = Device(
+    id = sessionId,
+    name = "",
+    room = "",
+    agentName = name,
+    status = DeviceStatus.CONNECTING,
+    agentVersion = agentVersion,
+    platform = platform,
+)
+
+private fun DiscoveredAgent.platformLabel(): String {
+    val value = platform.lowercase()
+    return when {
+        value.contains("linux") -> "Linux"
+        value.contains("windows") || value.isBlank() -> "Windows"
+        else -> platform
     }
 }
 

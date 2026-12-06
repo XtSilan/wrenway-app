@@ -26,6 +26,9 @@
     <string name="discovered_devices">发现的设备</string>
     <string name="searching_agents">持续自动搜索中…</string>
     <string name="no_devices_found">未发现设备</string>
+    <string name="scanning_lan_devices">正在扫描局域网设备</string>
+    <string name="local_network_permission_required">需要允许访问局域网设备才能发现 Agent</string>
+    <string name="pair_waiting">待配对</string>
     <string name="pairing_code">配对码</string>
     <string name="pairing_code_hint">输入 Agent 屏幕上显示的 6 位数字配对码。</string>
     <string name="next">下一步</string>
