@@ -8,6 +8,8 @@
     <string name="home_learn_more_summary">Tap to view the project and documentation</string>
     <string name="home_learn_more_url" translatable="false">https://github.com/XtSilan/wrenway-app</string>
     <string name="about_source_link">View source on %1$s</string>
+    <string name="about_open_source">Open source licenses</string>
+    <string name="license_close">Close</string>
     <string name="permission_section">Permissions</string>
     <string name="permission_ready">Core permissions are ready.</string>
     <string name="permission_missing">Grant missing permissions first.</string>

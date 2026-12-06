@@ -2,6 +2,7 @@ package com.wrenway.feature.devices
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import com.caverock.androidsvg.SVG
 import com.wrenway.core.model.Device
@@ -21,6 +22,10 @@ object DeviceIcons {
     private val WINDOWS_HINTS = listOf("windows", "win", "desktop", "laptop", "msi", "pc")
 
     fun isLinux(device: Device): Boolean {
+        val distro = device.distro.trim().lowercase()
+        if (distro.isNotBlank()) {
+            return distro != "windows" && distro != "darwin" && distro != "macos" && distro != "mac"
+        }
         val platform = device.platform.trim().lowercase()
         if (platform.isNotBlank()) {
             return platform == "linux" || platform.startsWith("linux-") ||
@@ -33,21 +38,29 @@ object DeviceIcons {
         return false
     }
 
-    fun assetFor(device: Device): String =
-        if (isLinux(device)) "device-icons/linux.svg" else "device-icons/windows.svg"
+    fun assetFor(device: Device): String {
+        DeviceDistro.assetFor(device.distro, device.distroLike)?.let { icon ->
+            return "device-icons/distros/$icon.png"
+        }
+        return if (isLinux(device)) "device-icons/linux.svg" else "device-icons/windows.svg"
+    }
 
     fun load(context: Context, asset: String, sizePx: Int): Bitmap? {
         val key = "$asset@$sizePx"
         cache[key]?.let { return it }
         return runCatching {
-            val svg = context.assets.open(asset).use { SVG.getFromInputStream(it) }
-            svg.setDocumentWidth(sizePx.toFloat())
-            svg.setDocumentHeight(sizePx.toFloat())
-            val picture = svg.renderToPicture()
-            val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-            Canvas(bitmap).drawPicture(picture)
-            cache[key] = bitmap
-            bitmap
+            val bitmap = if (asset.endsWith(".png", ignoreCase = true)) {
+                context.assets.open(asset).use { BitmapFactory.decodeStream(it) }
+            } else {
+                val svg = context.assets.open(asset).use { SVG.getFromInputStream(it) }
+                svg.setDocumentWidth(sizePx.toFloat())
+                svg.setDocumentHeight(sizePx.toFloat())
+                val picture = svg.renderToPicture()
+                Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).also { target ->
+                    Canvas(target).drawPicture(picture)
+                }
+            }
+            bitmap?.also { cache[key] = it }
         }.getOrNull()
     }
 }

@@ -13,6 +13,7 @@ import com.wrenway.core.data.WrenwayGraph
 import com.wrenway.core.designsystem.LocalUiMode
 import com.wrenway.core.designsystem.UiMode
 import com.wrenway.app.ui.navigation3.LocalNavigator
+import com.wrenway.app.ui.navigation3.Route
 import kotlinx.coroutines.launch
 
 @Composable
@@ -42,6 +43,7 @@ fun AboutScreen() {
         onStartUpdate = updateRepository::startUpdate,
         onSkipUpdate = updateRepository::skipUpdate,
         onDismissUpdate = updateRepository::dismiss,
+        onOpenLicenses = { navigator.push(Route.Licenses) },
     )
 
     when (LocalUiMode.current) {

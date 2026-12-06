@@ -67,6 +67,7 @@ import com.wrenway.app.ui.navigation3.Route
 import com.wrenway.app.ui.navigation3.SharedElementPredictiveBack
 import com.wrenway.app.ui.navigation3.rememberNavigator
 import com.wrenway.app.ui.screen.about.AboutScreen
+import com.wrenway.app.ui.screen.licenses.LicensesScreen
 import com.wrenway.app.ui.screen.colorpalette.ColorPaletteScreen
 import com.wrenway.feature.devices.DeviceDetailScreen
 import com.wrenway.feature.devices.DevicePager
@@ -212,6 +213,14 @@ class MainActivity : ComponentActivity() {
                                         onBack = { navigator.pop() },
                                     ) {
                                         AboutScreen()
+                                    }
+                                }
+                                entry<Route.Licenses>(swipeDismiss = swipeDismiss) {
+                                    SharedElementPredictiveBack(
+                                        active = navigator.backStack.lastOrNull() == Route.Licenses,
+                                        onBack = { navigator.pop() },
+                                    ) {
+                                        LicensesScreen()
                                     }
                                 }
                                 entry<Route.ColorPalette>(swipeDismiss = swipeDismiss) {

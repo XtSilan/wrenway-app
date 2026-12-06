@@ -123,6 +123,19 @@ fun AboutScreenMaterial(
                                 },
                             )
                         }
+                        add {
+                            SegmentedListItem(
+                                onClick = actions.onOpenLicenses,
+                                colors = ListItemDefaults.segmentedColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceBright,
+                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceBright,
+                                    supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                                headlineContent = {
+                                    Text(stringResource(R.string.about_open_source))
+                                },
+                            )
+                        }
                         state.links.forEach { linkInfo ->
                             add {
                                 SegmentedListItem(

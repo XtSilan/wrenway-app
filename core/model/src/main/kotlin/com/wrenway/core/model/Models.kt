@@ -21,6 +21,9 @@ data class Device(
     val latestAgentVersion: String = "",
     val subscriptionUrl: String = "",
     val platform: String = "",
+    val distro: String = "",
+    val distroLike: String = "",
+    val distroVersion: String = "",
 )
 
 data class TransportLease(

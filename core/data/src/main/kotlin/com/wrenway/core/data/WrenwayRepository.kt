@@ -205,6 +205,9 @@ private fun DeviceDto.toDevice(): Device {
         latestAgentVersion = latestAgentVersion.orEmpty(),
         subscriptionUrl = subscriptionUrl.orEmpty(),
         platform = platform.orEmpty(),
+        distro = distro.orEmpty(),
+        distroLike = distroLike.orEmpty(),
+        distroVersion = distroVersion.orEmpty(),
     )
 }
 

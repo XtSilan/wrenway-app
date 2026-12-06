@@ -2,6 +2,7 @@ package com.wrenway.feature.devices
 
 import com.wrenway.core.model.Device
 import com.wrenway.core.model.DeviceStatus
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,10 +24,24 @@ class DeviceIconsTest {
         assertFalse(DeviceIcons.isLinux(device(hostname = "DESKTOP-25GBK8D")))
     }
 
+    @Test
+    fun `distro selects a bundled distribution logo`() {
+        val ubuntu = device(platform = "linux", distro = "ubuntu")
+        assertEquals("device-icons/distros/ubuntu.png", DeviceIcons.assetFor(ubuntu))
+
+        val unknown = device(platform = "linux", distro = "nixos")
+        assertEquals("device-icons/linux.svg", DeviceIcons.assetFor(unknown))
+
+        val windows = device(platform = "windows", distro = "windows")
+        assertEquals("device-icons/windows.svg", DeviceIcons.assetFor(windows))
+    }
+
     private fun device(
         agentName: String = "agent",
         hostname: String = "host",
         platform: String = "",
+        distro: String = "",
+        distroLike: String = "",
     ) = Device(
         id = "device-1",
         name = "name",
@@ -35,5 +50,7 @@ class DeviceIconsTest {
         status = DeviceStatus.ONLINE,
         hostname = hostname,
         platform = platform,
+        distro = distro,
+        distroLike = distroLike,
     )
 }

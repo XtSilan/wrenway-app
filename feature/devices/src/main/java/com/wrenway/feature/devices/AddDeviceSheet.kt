@@ -3,8 +3,10 @@ package com.wrenway.feature.devices
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -57,10 +60,7 @@ import com.wrenway.core.model.DeviceStatus
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
-import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
@@ -84,6 +84,7 @@ fun AddDeviceSheet(
     onApproveLogin: (sessionId: String, secret: String, onDone: (String?) -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
+    BackHandler(onBack = onDismiss)
     val discovery = remember(context) { AgentDiscoveryClient(context.applicationContext) }
     var step by remember { mutableStateOf(AddDeviceStep.BROWSE) }
     var agents by remember { mutableStateOf(emptyList<DiscoveredAgent>()) }
@@ -329,14 +330,22 @@ private fun AddDeviceMiuix(
                         )
                     }
                 } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colorScheme.surface)
+                            .padding(10.dp),
                     ) {
-                        gridItems(agents, key = { it.sessionId }) { agent ->
-                            DiscoveredAgentCardMiuix(agent) { onSelectAgent(agent) }
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            gridItems(agents, key = { it.sessionId }) { agent ->
+                                DiscoveredAgentCardMiuix(agent) { onSelectAgent(agent) }
+                            }
                         }
                     }
                 }
@@ -351,11 +360,17 @@ private fun AddDeviceMiuix(
             }
 
             AddDeviceStep.CODE -> {
-                StepTitle(
-                    title = stringResource(R.string.pairing_code),
-                    subtitle = selected?.name.orEmpty(),
-                    onBack = onBack,
-                    onClose = onClose,
+                MiuixText(
+                    text = stringResource(R.string.pairing_code),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(4.dp))
+                MiuixText(
+                    text = selected?.name.orEmpty(),
+                    fontSize = 12.sp,
+                    color = colorScheme.onSurfaceVariantSummary,
                 )
                 Spacer(Modifier.height(16.dp))
                 TextField(
@@ -461,14 +476,22 @@ private fun AddDeviceMaterial(
                         )
                     }
                 } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(10.dp),
                     ) {
-                        gridItems(agents, key = { it.sessionId }) { agent ->
-                            DiscoveredAgentCardMaterial(agent) { onSelectAgent(agent) }
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            gridItems(agents, key = { it.sessionId }) { agent ->
+                                DiscoveredAgentCardMaterial(agent) { onSelectAgent(agent) }
+                            }
                         }
                     }
                 }
@@ -482,11 +505,16 @@ private fun AddDeviceMaterial(
             }
 
             AddDeviceStep.CODE -> {
-                MaterialStepTitle(
-                    title = stringResource(R.string.pairing_code),
-                    subtitle = selected?.name.orEmpty(),
-                    onBack = onBack,
-                    onClose = onClose,
+                Text(
+                    text = stringResource(R.string.pairing_code),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = selected?.name.orEmpty(),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(16.dp))
                 OutlinedTextField(
@@ -545,7 +573,6 @@ private fun DiscoveredAgentCardMiuix(agent: DiscoveredAgent, onClick: () -> Unit
             .fillMaxWidth()
             .aspectRatio(521f / 375f)
             .clickable(onClick = onClick),
-        colors = CardDefaults.defaultColors(colorScheme.surfaceContainerHigh),
     ) {
         Box(modifier = Modifier.fillMaxSize().padding(12.dp)) {
             DeviceCardIcon(
@@ -649,53 +676,6 @@ private fun DiscoveredAgent.platformLabel(): String {
         value.contains("linux") -> "Linux"
         value.contains("windows") || value.isBlank() -> "Windows"
         else -> platform
-    }
-}
-
-@Composable
-private fun StepTitle(
-    title: String,
-    subtitle: String,
-    onBack: () -> Unit,
-    onClose: () -> Unit,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        MiuixTextButton(text = "←", onClick = onBack)
-        Column(modifier = Modifier.weight(1f)) {
-            MiuixText(
-                text = title,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = colorScheme.onSurface,
-            )
-            MiuixText(
-                text = subtitle,
-                fontSize = 11.sp,
-                color = colorScheme.onSurfaceVariantSummary,
-            )
-        }
-        MiuixTextButton(text = stringResource(R.string.cancel), onClick = onClose)
-    }
-}
-
-@Composable
-private fun MaterialStepTitle(
-    title: String,
-    subtitle: String,
-    onBack: () -> Unit,
-    onClose: () -> Unit,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = onBack) { Text("←") }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            Text(
-                subtitle,
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) }
     }
 }
 

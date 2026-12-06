@@ -498,6 +498,10 @@ private fun AboutContent(
                             },
                             onClick = actions.onCheckUpdate,
                         )
+                        ArrowPreference(
+                            title = stringResource(R.string.about_open_source),
+                            onClick = actions.onOpenLicenses,
+                        )
                         state.links.forEach {
                             ArrowPreference(
                                 title = it.fullText,

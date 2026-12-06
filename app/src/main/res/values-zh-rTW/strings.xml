@@ -6,6 +6,8 @@
     <string name="home_learn_more_title">了解 %1$s</string>
     <string name="home_learn_more_summary">點擊查看專案與使用文件</string>
     <string name="about_source_link">在%1$s 上檢視原始碼</string>
+    <string name="about_open_source">開源軟體聲明</string>
+    <string name="license_close">關閉</string>
     <string name="permission_section">權限</string>
     <string name="permission_ready">核心權限已就緒，可正常使用相關功能。</string>
     <string name="permission_missing">請先授予缺少的權限。</string>

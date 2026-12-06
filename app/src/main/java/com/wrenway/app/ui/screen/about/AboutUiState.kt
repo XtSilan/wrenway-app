@@ -20,4 +20,5 @@ data class AboutScreenActions(
     val onStartUpdate: () -> Unit,
     val onSkipUpdate: () -> Unit,
     val onDismissUpdate: () -> Unit,
+    val onOpenLicenses: () -> Unit,
 )
