@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="confirm">확인</string>
+    <string name="processing">처리 중…</string>
+    <string name="search">검색</string>
+    <string name="clear_search">검색어 지우기</string>
+    <string name="send_log">로그 보내기</string>
+    <string name="save_log">로그 저장</string>
+    <string name="log_saved">로그가 저장되었습니다</string>
+    <string name="markdown_load_failed">이 콘텐츠를 표시할 수 없습니다. 닫았다가 다시 열어 보세요.</string>
+    <string name="markdown_commit_suggestion">커밋</string>
+    <string name="nav_rail_expand">내비게이션 레일 펼치기</string>
+    <string name="nav_rail_collapse">내비게이션 레일 접기</string>
+    <string name="settings_page_scale">페이지 크기</string>
+</resources>

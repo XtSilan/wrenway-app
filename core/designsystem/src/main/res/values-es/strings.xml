@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="confirm">Confirmar</string>
+    <string name="processing">Procesando…</string>
+    <string name="search">Buscar</string>
+    <string name="clear_search">Borrar búsqueda</string>
+    <string name="send_log">Enviar registros</string>
+    <string name="save_log">Guardar registros</string>
+    <string name="log_saved">Registros guardados</string>
+    <string name="markdown_load_failed">No se puede mostrar este contenido. Cierra y vuelve a abrir para intentarlo de nuevo.</string>
+    <string name="markdown_commit_suggestion">Confirmar</string>
+    <string name="nav_rail_expand">Expandir la barra de navegación</string>
+    <string name="nav_rail_collapse">Contraer la barra de navegación</string>
+    <string name="settings_page_scale">Escala de página</string>
+</resources>

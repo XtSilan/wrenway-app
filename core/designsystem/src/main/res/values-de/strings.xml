@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="confirm">Bestätigen</string>
+    <string name="processing">Wird verarbeitet…</string>
+    <string name="search">Suchen</string>
+    <string name="clear_search">Suche löschen</string>
+    <string name="send_log">Protokolle senden</string>
+    <string name="save_log">Protokolle speichern</string>
+    <string name="log_saved">Protokolle gespeichert</string>
+    <string name="markdown_load_failed">Inhalt kann nicht angezeigt werden. Schließen und erneut öffnen, um es noch einmal zu versuchen.</string>
+    <string name="markdown_commit_suggestion">Commit</string>
+    <string name="nav_rail_expand">Navigationsleiste ausklappen</string>
+    <string name="nav_rail_collapse">Navigationsleiste einklappen</string>
+    <string name="settings_page_scale">Seitenskalierung</string>
+</resources>

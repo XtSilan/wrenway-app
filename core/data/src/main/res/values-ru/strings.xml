@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="update_download_channel">Обновление приложения</string>
+    <string name="update_download_starting">Подготовка обновления…</string>
+    <string name="update_download_progress">Загрузка обновления %1$d%%</string>
+    <string name="update_download_complete_title">Обновление загружено</string>
+    <string name="update_download_complete_text">Wrenway %1$s готов к установке</string>
+</resources>

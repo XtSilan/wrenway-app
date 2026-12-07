@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="login_subtitle">Connectez-vous à votre compte Wrenway</string>
+    <string name="login_email">E-mail</string>
+    <string name="login_password">Mot de passe</string>
+    <string name="login_button">Se connecter</string>
+    <string name="login_register">Créer un compte</string>
+    <string name="login_forgot">Mot de passe oublié</string>
+    <string name="login_back">Retour à la connexion</string>
+    <string name="register_subtitle">Créez un compte Wrenway</string>
+    <string name="register_username">Nom d\'utilisateur (facultatif)</string>
+    <string name="register_phone">Téléphone (facultatif)</string>
+    <string name="register_display_name">Nom affiché (facultatif)</string>
+    <string name="register_email_code">Code par e-mail</string>
+    <string name="register_button">Créer et se connecter</string>
+    <string name="forgot_subtitle">Réinitialisez votre mot de passe par e-mail</string>
+    <string name="forgot_code">Code de vérification</string>
+    <string name="forgot_new_password">Nouveau mot de passe</string>
+    <string name="forgot_button">Réinitialiser le mot de passe</string>
+    <string name="send_code">Envoyer le code</string>
+    <string name="code_sent">Code envoyé</string>
+    <string name="loading">Veuillez patienter…</string>
+    <string name="login_divider_or">ou</string>
+    <string name="captcha_close">Fermer</string>
+    <string name="captcha_invalid_result">Résultat du captcha invalide, veuillez réessayer</string>
+    <string name="captcha_script_failed">Échec du chargement du script du captcha, vérifiez votre réseau</string>
+    <string name="captcha_widget_failed">Échec du chargement du captcha, veuillez réessayer</string>
+    <string name="captcha_failed">Échec de la vérification du captcha, veuillez réessayer</string>
+</resources>

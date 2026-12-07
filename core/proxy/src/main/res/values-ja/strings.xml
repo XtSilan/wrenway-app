@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="proxy_notification_channel">プロキシの状態</string>
+    <string name="proxy_notification_title">Wrenway プロキシ</string>
+    <string name="proxy_notification_connecting">接続中…</string>
+    <string name="proxy_notification_connected">接続済み</string>
+</resources>

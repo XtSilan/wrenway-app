@@ -22,7 +22,8 @@ object LocaleHelper {
      * picker changes the UI. Adding a translation folder means adding its tag here.
      */
     val SUPPORTED_TAGS: List<String> = listOf(
-        "en", "zh-CN", "zh-HK", "zh-TW"
+        "en", "zh-CN", "zh-HK", "zh-TW",
+        "ja", "ko", "fr", "de", "es", "ru", "pt", "it"
     )
 
     fun getPersistedLanguage(context: Context): String =

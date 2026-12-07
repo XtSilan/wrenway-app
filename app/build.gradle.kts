@@ -101,7 +101,10 @@ android {
 
     androidResources {
         generateLocaleConfig = true
-        localeFilters += listOf("en", "zh-rCN", "zh-rTW", "zh-rHK")
+        localeFilters += listOf(
+            "en", "zh-rCN", "zh-rTW", "zh-rHK",
+            "ja", "ko", "fr", "de", "es", "ru", "pt", "it"
+        )
     }
     compileSdk {
         version = release(androidCompileSdkVersion) {

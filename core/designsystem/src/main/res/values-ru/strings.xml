@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="confirm">Подтвердить</string>
+    <string name="processing">Обработка…</string>
+    <string name="search">Поиск</string>
+    <string name="clear_search">Очистить поиск</string>
+    <string name="send_log">Отправить логи</string>
+    <string name="save_log">Сохранить логи</string>
+    <string name="log_saved">Логи сохранены</string>
+    <string name="markdown_load_failed">Не удаётся отобразить этот контент. Закройте и откройте снова.</string>
+    <string name="markdown_commit_suggestion">Коммит</string>
+    <string name="nav_rail_expand">Развернуть панель навигации</string>
+    <string name="nav_rail_collapse">Свернуть панель навигации</string>
+    <string name="settings_page_scale">Масштаб страницы</string>
+</resources>

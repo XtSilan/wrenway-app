@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="login_subtitle">Войдите в аккаунт Wrenway</string>
+    <string name="login_email">Email</string>
+    <string name="login_password">Пароль</string>
+    <string name="login_button">Войти</string>
+    <string name="login_register">Создать аккаунт</string>
+    <string name="login_forgot">Забыли пароль</string>
+    <string name="login_back">Вернуться к входу</string>
+    <string name="register_subtitle">Создайте аккаунт Wrenway</string>
+    <string name="register_username">Имя пользователя (необязательно)</string>
+    <string name="register_phone">Телефон (необязательно)</string>
+    <string name="register_display_name">Отображаемое имя (необязательно)</string>
+    <string name="register_email_code">Код из письма</string>
+    <string name="register_button">Создать и войти</string>
+    <string name="forgot_subtitle">Сбросьте пароль по email</string>
+    <string name="forgot_code">Код подтверждения</string>
+    <string name="forgot_new_password">Новый пароль</string>
+    <string name="forgot_button">Сбросить пароль</string>
+    <string name="send_code">Отправить код</string>
+    <string name="code_sent">Код отправлен</string>
+    <string name="loading">Подождите…</string>
+    <string name="login_divider_or">или</string>
+    <string name="captcha_close">Закрыть</string>
+    <string name="captcha_invalid_result">Неверный результат капчи, повторите попытку</string>
+    <string name="captcha_script_failed">Не удалось загрузить скрипт капчи, проверьте сеть</string>
+    <string name="captcha_widget_failed">Не удалось загрузить капчу, повторите попытку</string>
+    <string name="captcha_failed">Проверка капчи не пройдена, повторите попытку</string>
+</resources>

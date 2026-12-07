@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="proxy_notification_channel">프록시 상태</string>
+    <string name="proxy_notification_title">Wrenway 프록시</string>
+    <string name="proxy_notification_connecting">연결 중…</string>
+    <string name="proxy_notification_connected">연결됨</string>
+</resources>

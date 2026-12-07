@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="proxy_notification_channel">Состояние прокси</string>
+    <string name="proxy_notification_title">Прокси Wrenway</string>
+    <string name="proxy_notification_connecting">Подключение…</string>
+    <string name="proxy_notification_connected">Подключено</string>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="login_subtitle">登入你的 Wrenway 帳戶</string>
+    <string name="login_email">電郵</string>
+    <string name="login_password">密碼</string>
+    <string name="login_button">登入</string>
+    <string name="login_register">註冊帳戶</string>
+    <string name="login_forgot">忘記密碼</string>
+    <string name="login_back">返回登入</string>
+    <string name="register_subtitle">建立 Wrenway 帳戶</string>
+    <string name="register_username">用戶名稱（可選）</string>
+    <string name="register_phone">電話號碼（可選）</string>
+    <string name="register_display_name">暱稱（可選）</string>
+    <string name="register_email_code">電郵驗證碼</string>
+    <string name="register_button">註冊並登入</string>
+    <string name="forgot_subtitle">透過電郵重設密碼</string>
+    <string name="forgot_code">驗證碼</string>
+    <string name="forgot_new_password">新密碼</string>
+    <string name="forgot_button">重設密碼</string>
+    <string name="send_code">傳送驗證碼</string>
+    <string name="code_sent">驗證碼已傳送</string>
+    <string name="loading">請稍候…</string>
+    <string name="login_divider_or">或</string>
+    <string name="captcha_close">關閉</string>
+    <string name="captcha_invalid_result">驗證結果無效，請重試</string>
+    <string name="captcha_script_failed">驗證腳本載入失敗，請檢查網絡</string>
+    <string name="captcha_widget_failed">驗證元件載入失敗，請重試</string>
+    <string name="captcha_failed">驗證失敗，請重試</string>
+</resources>

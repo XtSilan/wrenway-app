@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="update_download_channel">앱 업데이트</string>
+    <string name="update_download_starting">업데이트 준비 중…</string>
+    <string name="update_download_progress">업데이트 다운로드 중 %1$d%%</string>
+    <string name="update_download_complete_title">업데이트 다운로드 완료</string>
+    <string name="update_download_complete_text">Wrenway %1$s 설치 준비 완료</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="proxy_notification_channel">Estado del proxy</string>
+    <string name="proxy_notification_title">Proxy de Wrenway</string>
+    <string name="proxy_notification_connecting">Conectando…</string>
+    <string name="proxy_notification_connected">Conectado</string>
+</resources>
