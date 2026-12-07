@@ -54,6 +54,13 @@
                 android:resource="@xml/filepaths" />
         </provider>
 
+        <!-- WorkManager 的下载任务使用 dataSync 前台服务；Android 14+ 要求
+             服务在 manifest 中声明与 startForeground 一致的类型。 -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+
     </application>
 
 </manifest>
