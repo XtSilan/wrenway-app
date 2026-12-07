@@ -37,6 +37,18 @@ class ApiException(
 
 private val jsonMediaType = "application/json".toMediaType()
 
+// The control plane treats a missing traffic_limit_bytes as "keep the current
+// quota" and an explicit null as "unlimited". The shared encoder drops nulls,
+// so PATCH requests need a separate encoder to switch back to an unlimited
+// subscription.
+private val subscriptionPatchJson = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = true
+}
+
+internal fun encodeSubscriptionPatch(request: UpdateSubscriptionRequest): String =
+    subscriptionPatchJson.encodeToString(UpdateSubscriptionRequest.serializer(), request)
+
 class WrenwayApi internal constructor(
     private val baseUrl: String,
     private val client: OkHttpClient,
@@ -127,7 +139,7 @@ class WrenwayApi internal constructor(
         id: String,
         request: UpdateSubscriptionRequest,
     ): CreateSubscriptionResponse =
-        decode(execute("PATCH", "api/v1/subscriptions/$id", encode(request)))
+        decode(execute("PATCH", "api/v1/subscriptions/$id", encodeSubscriptionPatch(request)))
 
     suspend fun deleteSubscription(id: String) {
         execute("DELETE", "api/v1/subscriptions/$id")
