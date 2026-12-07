@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.DropdownColors
@@ -22,6 +23,7 @@ fun DropdownItem(
     optionSize: Int,
     index: Int,
     dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
+    contentColor: Color? = null,
     onSelectedIndexChange: (Int) -> Unit
 ) {
     val currentOnSelectedIndexChange = rememberUpdatedState(onSelectedIndexChange)
@@ -43,7 +45,7 @@ fun DropdownItem(
             text = text,
             fontSize = MiuixTheme.textStyles.body1.fontSize,
             fontWeight = FontWeight.Medium,
-            color = dropdownColors.contentColor,
+            color = contentColor ?: dropdownColors.contentColor,
         )
     }
 }

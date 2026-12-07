@@ -8,6 +8,11 @@ import com.wrenway.core.model.Device
 import com.wrenway.core.model.Subscription
 import com.wrenway.core.model.TrafficHistory
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,11 +38,16 @@ data class DevicesUiState(
     val pairing: Boolean = false,
     val pairingError: String? = null,
     val creating: Boolean = false,
+    val updating: Boolean = false,
     val saving: Boolean = false,
     val deletingId: String? = null,
+    val resettingId: String? = null,
+    val pendingDeletion: Subscription? = null,
     val createdSubscription: Subscription? = null,
     val traffic: Map<String, DeviceTrafficState> = emptyMap(),
 )
+
+private const val DELETE_UNDO_MILLIS = 4_000L
 
 internal val UsageRange.apiValue: String
     get() = when (this) {
@@ -52,6 +62,10 @@ class DevicesViewModel : ViewModel() {
 
     private val _uiState = MutableStateFlow(DevicesUiState())
     val uiState: StateFlow<DevicesUiState> = _uiState.asStateFlow()
+
+    private var pendingDelete: Subscription? = null
+    private var pendingDeleteIndex = 0
+    private var deleteJob: Job? = null
 
     fun ensureLoaded() {
         val state = _uiState.value
@@ -73,10 +87,13 @@ class DevicesViewModel : ViewModel() {
             try {
                 val snapshot = repository.loadAll()
                 val devices = orderStore.applyOrder(snapshot.devices)
+                val pendingDeletedId = _uiState.value.pendingDeletion?.id
                 _uiState.update {
                     it.copy(
                         devices = devices,
-                        subscriptions = snapshot.subscriptions,
+                        subscriptions = snapshot.subscriptions.filterNot { sub ->
+                            sub.id == pendingDeletedId
+                        },
                         loading = false,
                         refreshing = false,
                         loadedOnce = true,
@@ -234,6 +251,148 @@ class DevicesViewModel : ViewModel() {
         }
     }
 
+    fun updateSubscription(
+        id: String,
+        name: String,
+        trafficLimitBytes: Long?,
+        uploadLimitMbps: Long,
+        downloadLimitMbps: Long,
+        onDone: (Boolean) -> Unit,
+    ) {
+        if (_uiState.value.updating) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(updating = true, error = null) }
+            try {
+                val updated = repository.updateSubscription(
+                    id,
+                    name,
+                    trafficLimitBytes,
+                    uploadLimitMbps,
+                    downloadLimitMbps,
+                )
+                _uiState.update { current ->
+                    current.copy(
+                        subscriptions = current.subscriptions.map { sub ->
+                            if (sub.id == id) updated else sub
+                        },
+                        updating = false,
+                    )
+                }
+                onDone(true)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(updating = false, error = error.message ?: "保存订阅失败")
+                }
+                onDone(false)
+            }
+        }
+    }
+
+    fun resetSubscriptionUsage(id: String, onDone: (Boolean) -> Unit = {}) {
+        if (_uiState.value.resettingId != null) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(resettingId = id, error = null) }
+            try {
+                val updated = repository.resetSubscriptionUsage(id)
+                _uiState.update { current ->
+                    current.copy(
+                        subscriptions = current.subscriptions.map { sub ->
+                            if (sub.id == id) updated else sub
+                        },
+                        resettingId = null,
+                    )
+                }
+                onDone(true)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(resettingId = null, error = error.message ?: "重置订阅失败")
+                }
+                onDone(false)
+            }
+        }
+    }
+
+    /**
+     * Removes the subscription from the list right away and defers the server
+     * delete until the undo window closes, so "撤销" can restore it without
+     * recreating the subscription (which would change its link).
+     */
+    fun deleteSubscription(subscription: Subscription) {
+        val current = _uiState.value
+        if (pendingDelete != null) {
+            deleteJob?.cancel()
+            deleteJob = null
+            commitPendingDelete()
+        }
+        pendingDelete = subscription
+        pendingDeleteIndex = current.subscriptions.indexOfFirst { it.id == subscription.id }
+            .coerceAtLeast(0)
+        deleteJob = viewModelScope.launch {
+            delay(DELETE_UNDO_MILLIS)
+            deleteJob = null
+            commitPendingDelete()
+        }
+        _uiState.update {
+            it.copy(
+                subscriptions = it.subscriptions.filterNot { sub -> sub.id == subscription.id },
+                pendingDeletion = subscription,
+                error = null,
+            )
+        }
+    }
+
+    fun undoDeleteSubscription() {
+        val pending = pendingDelete ?: return
+        pendingDelete = null
+        deleteJob?.cancel()
+        deleteJob = null
+        _uiState.update { state ->
+            val restored = state.subscriptions.toMutableList().apply {
+                if (none { it.id == pending.id }) {
+                    add(pendingDeleteIndex.coerceIn(0, size), pending)
+                }
+            }
+            state.copy(subscriptions = restored, pendingDeletion = null)
+        }
+    }
+
+    private fun commitPendingDelete() {
+        val pending = pendingDelete ?: return
+        pendingDelete = null
+        // Hide the undo bar as soon as the window closes; the server call below
+        // continues in the background and restores the row if it fails.
+        _uiState.update { state ->
+            if (state.pendingDeletion?.id == pending.id) {
+                state.copy(pendingDeletion = null)
+            } else {
+                state
+            }
+        }
+        viewModelScope.launch {
+            try {
+                repository.deleteSubscription(pending.id)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _uiState.update { state ->
+                    val restored = state.subscriptions.toMutableList().apply {
+                        if (none { it.id == pending.id }) {
+                            add(pendingDeleteIndex.coerceIn(0, size), pending)
+                        }
+                    }
+                    state.copy(
+                        subscriptions = restored,
+                        error = error.message ?: "删除订阅失败",
+                    )
+                }
+            }
+        }
+    }
+
     fun clearCreatedSubscription() {
         _uiState.update { it.copy(createdSubscription = null) }
     }
@@ -296,8 +455,26 @@ class DevicesViewModel : ViewModel() {
         _uiState.update { it.copy(error = null) }
     }
 
+    override fun onCleared() {
+        val pending = pendingDelete
+        pendingDelete = null
+        deleteJob?.cancel()
+        deleteJob = null
+        if (pending != null) {
+            // A deletion confirmed by the operator must still reach the server
+            // if the activity is torn down inside the undo window.
+            CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                runCatching { repository.deleteSubscription(pending.id) }
+            }
+        }
+        super.onCleared()
+    }
+
     /** Drops cached devices so a different account never sees the previous list. */
     fun clear() {
+        pendingDelete = null
+        deleteJob?.cancel()
+        deleteJob = null
         _uiState.value = DevicesUiState()
     }
 }

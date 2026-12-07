@@ -169,7 +169,7 @@ fun HomePagerMaterial(
             IpCurrentCardMaterial(state.ipInfo, state.ipInfoLoading)
             IpIspCardMaterial(state.ipInfo)
             IpLocationCardMaterial(state.ipInfo)
-            TrafficCardMaterial(state.traffic, state.connected)
+            TrafficCardMaterial(state.traffic)
             LearnMoreCard(onOpenUrl = actions.onOpenUrl)
             Spacer(Modifier.height(bottomInnerPadding))
         }
@@ -531,7 +531,7 @@ private fun LearnMoreCard(onOpenUrl: (String) -> Unit) {
 }
 
 @Composable
-private fun TrafficCardMaterial(traffic: ProxyTraffic, connected: Boolean) {
+private fun TrafficCardMaterial(traffic: ProxyTraffic) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -551,14 +551,6 @@ private fun TrafficCardMaterial(traffic: ProxyTraffic, connected: Boolean) {
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Spacer(Modifier.weight(1f))
-                if (connected) {
-                    Text(
-                        text = stringResource(R.string.home_status_normal),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF36D167),
-                    )
-                }
             }
             Spacer(Modifier.height(10.dp))
             LiveTrafficChart(
@@ -651,9 +643,6 @@ private fun IpCurrentCardMaterial(info: IpInfo?, loading: Boolean) {
             leadingContent = {
                 Text(text = flag, style = MaterialTheme.typography.headlineSmall)
             },
-            trailingContent = {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-            },
         )
     })
 }
@@ -668,9 +657,6 @@ private fun IpIspCardMaterial(info: IpInfo?) {
             leadingContent = {
                 Icon(Icons.Rounded.CellTower, contentDescription = null)
             },
-            trailingContent = {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-            },
         )
     })
 }
@@ -684,9 +670,6 @@ private fun IpLocationCardMaterial(info: IpInfo?) {
             supportingContent = { Text(info?.location?.takeIf { it.isNotBlank() } ?: "—") },
             leadingContent = {
                 Icon(Icons.Rounded.LocationOn, contentDescription = null)
-            },
-            trailingContent = {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
             },
         )
     })

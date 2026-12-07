@@ -23,22 +23,25 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -85,6 +88,9 @@ fun DeviceDetailBodyMaterial(
     onRangeChange: (UsageRange) -> Unit,
     onRetryTraffic: () -> Unit,
     onOpenSubscription: (Subscription) -> Unit,
+    onEditSubscription: (Subscription) -> Unit,
+    onResetSubscription: (Subscription) -> Unit,
+    onDeleteSubscription: (Subscription) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -95,7 +101,13 @@ fun DeviceDetailBodyMaterial(
         Spacer(Modifier.height(12.dp))
         DeviceOverviewCardMaterial(device)
         Spacer(Modifier.height(18.dp))
-        SubscriptionSectionMaterial(subscriptions, onOpenSubscription)
+        SubscriptionSectionMaterial(
+            subscriptions = subscriptions,
+            onOpenSubscription = onOpenSubscription,
+            onEditSubscription = onEditSubscription,
+            onResetSubscription = onResetSubscription,
+            onDeleteSubscription = onDeleteSubscription,
+        )
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -453,6 +465,9 @@ private fun UsageStatMaterial(
 private fun SubscriptionSectionMaterial(
     subscriptions: List<Subscription>,
     onOpenSubscription: (Subscription) -> Unit,
+    onEditSubscription: (Subscription) -> Unit,
+    onResetSubscription: (Subscription) -> Unit,
+    onDeleteSubscription: (Subscription) -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
@@ -497,14 +512,27 @@ private fun SubscriptionSectionMaterial(
         }
     } else {
         subscriptions.forEach { subscription ->
-            SubscriptionCardMaterial(subscription, onClick = { onOpenSubscription(subscription) })
+            SubscriptionCardMaterial(
+                subscription = subscription,
+                onClick = { onOpenSubscription(subscription) },
+                onEdit = { onEditSubscription(subscription) },
+                onReset = { onResetSubscription(subscription) },
+                onDelete = { onDeleteSubscription(subscription) },
+            )
             Spacer(Modifier.height(10.dp))
         }
     }
 }
 
 @Composable
-private fun SubscriptionCardMaterial(subscription: Subscription, onClick: () -> Unit) {
+private fun SubscriptionCardMaterial(
+    subscription: Subscription,
+    onClick: () -> Unit,
+    onEdit: () -> Unit,
+    onReset: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
     val tone = subscriptionTone(subscription)
     val disabled = tone == UsageTone.DISABLED
     val contentAlpha = if (disabled) 0.5f else 1f
@@ -589,13 +617,46 @@ private fun SubscriptionCardMaterial(subscription: Subscription, onClick: () -> 
                     )
                 }
             }
-            Spacer(Modifier.width(10.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier.size(16.dp),
-            )
+            Spacer(Modifier.width(4.dp))
+            Box {
+                IconButton(onClick = { menuExpanded = true }) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = stringResource(R.string.more_actions),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.edit_subscription)) },
+                        onClick = {
+                            menuExpanded = false
+                            onEdit()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.reset_subscription)) },
+                        onClick = {
+                            menuExpanded = false
+                            onReset()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.delete_subscription)) },
+                        onClick = {
+                            menuExpanded = false
+                            onDelete()
+                        },
+                        colors = MenuDefaults.itemColors(
+                            textColor = MaterialTheme.colorScheme.error,
+                        ),
+                    )
+                }
+            }
         }
     }
 }

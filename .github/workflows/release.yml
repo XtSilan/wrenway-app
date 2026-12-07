@@ -60,8 +60,8 @@ jobs:
             -PwrenwayVersionName="$version" \
             -PwrenwayVersionCode="$version_code"
           out="app/build/outputs/apk/release"
-          # The universal APK is the first asset so the in-app updater picks a
-          # build that works on every ABI.
+          # The universal APK is the fallback; the in-app updater prefers the
+          # per-ABI asset that matches the device's supported architectures.
           universal=$(find "$out" -name '*-universal-release.apk' -type f | head -n1)
           test -n "$universal"
           cp "$universal" "Wrenway_v${version}_${version_code}.apk"

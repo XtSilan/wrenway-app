@@ -45,15 +45,20 @@ internal fun LiveTrafficChart(
 
         val lineWidth = 2.dp.toPx()
         val bottomGutter = 16.dp.toPx()
-        val topInset = 2.dp.toPx()
-        val plotBottom = height - bottomGutter
-        val plotHeight = plotBottom - topInset
         val plotWidth = width
-        if (plotHeight <= 0f) return@Canvas
 
         val peakBytes = samples.maxOfOrNull { max(it.upload, it.download) } ?: 0L
         val axisMaxBits = niceBitrateCeil(peakBytes.coerceAtLeast(0L) * 8.0)
         val axisMaxBytes = (axisMaxBits / 8.0).coerceAtLeast(1.0)
+
+        // Reserve the label height above the plot so the max-throughput text
+        // sits above the top grid line instead of below it.
+        val maxLabel = formatBitrate(axisMaxBits)
+        val maxLayout = textMeasurer.measure(AnnotatedString(maxLabel), labelStyle)
+        val plotTop = maxLayout.size.height + 2.dp.toPx()
+        val plotBottom = height - bottomGutter
+        val plotHeight = plotBottom - plotTop
+        if (plotHeight <= 0f) return@Canvas
 
         // Grid lines share the dynamic Y axis, so the top line is the max throughput.
         val gridLevels = 4
@@ -92,7 +97,7 @@ internal fun LiveTrafficChart(
                 path = downloadFill,
                 brush = Brush.verticalGradient(
                     colors = listOf(downloadColor.copy(alpha = 0.24f), Color.Transparent),
-                    startY = topInset,
+                    startY = plotTop,
                     endY = plotBottom,
                 ),
             )
@@ -114,9 +119,7 @@ internal fun LiveTrafficChart(
             )
         }
 
-        // Max throughput label in the top right corner.
-        val maxLabel = formatBitrate(axisMaxBits)
-        val maxLayout = textMeasurer.measure(AnnotatedString(maxLabel), labelStyle)
+        // Max throughput label above the top grid line.
         drawText(
             textLayoutResult = maxLayout,
             topLeft = Offset(plotWidth - maxLayout.size.width, 0f),

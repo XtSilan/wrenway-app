@@ -22,6 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,13 +44,13 @@ import com.wrenway.core.model.Device
 import com.wrenway.core.model.Subscription
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.icon.extended.Download
 import top.yukonga.miuix.kmp.icon.extended.ExpandMore
@@ -89,6 +91,9 @@ fun DeviceDetailBodyMiuix(
     onRangeChange: (UsageRange) -> Unit,
     onRetryTraffic: () -> Unit,
     onOpenSubscription: (Subscription) -> Unit,
+    onEditSubscription: (Subscription) -> Unit,
+    onResetSubscription: (Subscription) -> Unit,
+    onDeleteSubscription: (Subscription) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -99,7 +104,13 @@ fun DeviceDetailBodyMiuix(
         Spacer(Modifier.height(12.dp))
         DeviceOverviewCardMiuix(device)
         Spacer(Modifier.height(18.dp))
-        SubscriptionSectionMiuix(subscriptions, onOpenSubscription)
+        SubscriptionSectionMiuix(
+            subscriptions = subscriptions,
+            onOpenSubscription = onOpenSubscription,
+            onEditSubscription = onEditSubscription,
+            onResetSubscription = onResetSubscription,
+            onDeleteSubscription = onDeleteSubscription,
+        )
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -441,6 +452,9 @@ private fun UsageStatMiuix(
 private fun SubscriptionSectionMiuix(
     subscriptions: List<Subscription>,
     onOpenSubscription: (Subscription) -> Unit,
+    onEditSubscription: (Subscription) -> Unit,
+    onResetSubscription: (Subscription) -> Unit,
+    onDeleteSubscription: (Subscription) -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
@@ -482,14 +496,27 @@ private fun SubscriptionSectionMiuix(
         }
     } else {
         subscriptions.forEach { subscription ->
-            SubscriptionCardMiuix(subscription, onClick = { onOpenSubscription(subscription) })
+            SubscriptionCardMiuix(
+                subscription = subscription,
+                onClick = { onOpenSubscription(subscription) },
+                onEdit = { onEditSubscription(subscription) },
+                onReset = { onResetSubscription(subscription) },
+                onDelete = { onDeleteSubscription(subscription) },
+            )
             Spacer(Modifier.height(10.dp))
         }
     }
 }
 
 @Composable
-private fun SubscriptionCardMiuix(subscription: Subscription, onClick: () -> Unit) {
+private fun SubscriptionCardMiuix(
+    subscription: Subscription,
+    onClick: () -> Unit,
+    onEdit: () -> Unit,
+    onReset: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
     val tone = subscriptionTone(subscription)
     val disabled = tone == UsageTone.DISABLED
     val contentAlpha = if (disabled) 0.5f else 1f
@@ -581,13 +608,50 @@ private fun SubscriptionCardMiuix(subscription: Subscription, onClick: () -> Uni
                     )
                 }
             }
-            Spacer(Modifier.width(10.dp))
-            Icon(
-                imageVector = MiuixIcons.ChevronForward,
-                contentDescription = null,
-                tint = colorScheme.onSurfaceVariantSummary.copy(alpha = 0.6f),
-                modifier = Modifier.size(14.dp),
-            )
+            Spacer(Modifier.width(4.dp))
+            Box {
+                IconButton(onClick = { menuExpanded = true }) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = stringResource(R.string.more_actions),
+                        tint = colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                WindowListPopup(
+                    show = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    enableWindowDim = true,
+                ) {
+                    ListPopupColumn {
+                        DropdownItem(
+                            text = stringResource(R.string.edit_subscription),
+                            optionSize = 3,
+                            index = 0,
+                        ) {
+                            menuExpanded = false
+                            onEdit()
+                        }
+                        DropdownItem(
+                            text = stringResource(R.string.reset_subscription),
+                            optionSize = 3,
+                            index = 1,
+                        ) {
+                            menuExpanded = false
+                            onReset()
+                        }
+                        DropdownItem(
+                            text = stringResource(R.string.delete_subscription),
+                            optionSize = 3,
+                            index = 2,
+                            contentColor = colorScheme.error,
+                        ) {
+                            menuExpanded = false
+                            onDelete()
+                        }
+                    }
+                }
+            }
         }
     }
 }

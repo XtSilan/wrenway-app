@@ -64,6 +64,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import com.wrenway.core.designsystem.LocalUiMode
 import com.wrenway.core.designsystem.UiMode
 import com.wrenway.core.designsystem.component.miuix.DropdownItem
+import com.wrenway.core.model.Subscription
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
@@ -96,6 +97,8 @@ private enum class TrafficUnit(val multiplier: Long) {
     MB(1024L * 1024L),
 }
 
+private const val PRESET_100GB_BYTES = 100L * 1024L * 1024L * 1024L
+
 private class SubscriptionDraft {
     var name by mutableStateOf("")
     var mode by mutableStateOf(TrafficMode.UNLIMITED)
@@ -106,38 +109,81 @@ private class SubscriptionDraft {
     var speedLimitEnabled by mutableStateOf(false)
 }
 
+private fun SubscriptionDraft.loadFrom(subscription: Subscription) {
+    name = subscription.name
+    val limit = subscription.traffic.limitBytes
+    when {
+        limit == null || limit <= 0L -> mode = TrafficMode.UNLIMITED
+        limit == PRESET_100GB_BYTES -> mode = TrafficMode.PRESET_100GB
+        else -> {
+            mode = TrafficMode.CUSTOM
+            if (limit % TrafficUnit.GB.multiplier == 0L) {
+                unit = TrafficUnit.GB
+                customValue = (limit / TrafficUnit.GB.multiplier).toString()
+            } else {
+                unit = TrafficUnit.MB
+                customValue = (limit / TrafficUnit.MB.multiplier).toString()
+            }
+        }
+    }
+    val uploadMbps = (subscription.uploadLimitBps ?: 0L) / 1_000_000L
+    val downloadMbps = (subscription.downloadLimitBps ?: 0L) / 1_000_000L
+    speedLimitEnabled = uploadMbps > 0L || downloadMbps > 0L
+    upload = uploadMbps.takeIf { it > 0L }?.toString().orEmpty()
+    download = downloadMbps.takeIf { it > 0L }?.toString().orEmpty()
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewSubscriptionSheet(
     deviceId: String,
-    creating: Boolean,
+    editing: Subscription? = null,
+    saving: Boolean,
     onDismiss: () -> Unit,
-    onCreate: (deviceId: String, name: String, trafficLimitBytes: Long?, uploadMbps: Long, downloadMbps: Long) -> Unit,
+    onSubmit: (
+        deviceId: String,
+        subscriptionId: String?,
+        name: String,
+        trafficLimitBytes: Long?,
+        uploadMbps: Long,
+        downloadMbps: Long,
+    ) -> Unit,
 ) {
-    val draft = remember { SubscriptionDraft() }
+    val draft = remember(editing?.id) {
+        SubscriptionDraft().apply {
+            if (editing != null) loadFrom(editing)
+        }
+    }
     val customValid = draft.mode != TrafficMode.CUSTOM ||
         (draft.customValue.toLongOrNull()?.let { it > 0 } == true)
-    val canCreate = draft.name.isNotBlank() && !creating && customValid
+    val canSubmit = draft.name.isNotBlank() && !saving && customValid
 
     fun submit() {
-        if (!canCreate) return
+        if (!canSubmit) return
         val limit = when (draft.mode) {
             TrafficMode.UNLIMITED -> null
-            TrafficMode.PRESET_100GB -> 100L * 1024L * 1024L * 1024L
+            TrafficMode.PRESET_100GB -> PRESET_100GB_BYTES
             TrafficMode.CUSTOM -> draft.customValue.toLongOrNull()?.times(draft.unit.multiplier)
         }
         val upload = if (!draft.speedLimitEnabled) 0L else draft.upload.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
         val download = if (!draft.speedLimitEnabled) 0L else draft.download.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
-        onCreate(deviceId, draft.name.trim(), limit, upload, download)
+        onSubmit(deviceId, editing?.id, draft.name.trim(), limit, upload, download)
     }
 
-    val title = stringResource(R.string.add_subscription)
+    val title = stringResource(
+        if (editing != null) R.string.edit_subscription else R.string.add_subscription,
+    )
+    val submitLabel = when {
+        saving -> stringResource(if (editing != null) R.string.saving else R.string.creating)
+        editing != null -> stringResource(R.string.save_changes)
+        else -> stringResource(R.string.create_subscription)
+    }
     when (LocalUiMode.current) {
         UiMode.Miuix -> WindowBottomSheet(
             show = true,
             title = title,
             endAction = {
-                MiuixIconButton(onClick = { if (!creating) onDismiss() }) {
+                MiuixIconButton(onClick = { if (!saving) onDismiss() }) {
                     MiuixIcon(
                         imageVector = MiuixIcons.Close,
                         contentDescription = stringResource(R.string.cancel),
@@ -145,12 +191,12 @@ fun NewSubscriptionSheet(
                     )
                 }
             },
-            onDismissRequest = { if (!creating) onDismiss() },
+            onDismissRequest = { if (!saving) onDismiss() },
         ) {
             SubscriptionContentMiuix(
                 draft = draft,
-                creating = creating,
-                canCreate = canCreate,
+                canCreate = canSubmit,
+                submitLabel = submitLabel,
                 onDismiss = onDismiss,
                 onSubmit = ::submit,
             )
@@ -159,14 +205,15 @@ fun NewSubscriptionSheet(
         UiMode.Material -> {
             val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
             ModalBottomSheet(
-                onDismissRequest = { if (!creating) onDismiss() },
+                onDismissRequest = { if (!saving) onDismiss() },
                 sheetState = sheetState,
             ) {
                 SubscriptionContentMaterial(
                     title = title,
                     draft = draft,
-                    creating = creating,
-                    canCreate = canCreate,
+                    canCreate = canSubmit,
+                    submitLabel = submitLabel,
+                    saving = saving,
                     onDismiss = onDismiss,
                     onSubmit = ::submit,
                 )
@@ -192,8 +239,8 @@ private fun DialogImeResizeEffect() {
 @Composable
 private fun SubscriptionContentMiuix(
     draft: SubscriptionDraft,
-    creating: Boolean,
     canCreate: Boolean,
+    submitLabel: String,
     onDismiss: () -> Unit,
     onSubmit: () -> Unit,
 ) {
@@ -361,10 +408,7 @@ private fun SubscriptionContentMiuix(
             enabled = canCreate,
             colors = ButtonDefaults.buttonColorsPrimary(),
         ) {
-            MiuixText(
-                text = if (creating) stringResource(R.string.creating)
-                else stringResource(R.string.create_subscription),
-            )
+            MiuixText(text = submitLabel)
         }
         Spacer(Modifier.height(20.dp))
     }
@@ -564,8 +608,9 @@ private fun UnitSelectorMiuix(unit: TrafficUnit, onSelect: (TrafficUnit) -> Unit
 private fun SubscriptionContentMaterial(
     title: String,
     draft: SubscriptionDraft,
-    creating: Boolean,
     canCreate: Boolean,
+    submitLabel: String,
+    saving: Boolean,
     onDismiss: () -> Unit,
     onSubmit: () -> Unit,
 ) {
@@ -590,7 +635,7 @@ private fun SubscriptionContentMaterial(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             androidx.compose.material3.IconButton(
-                onClick = { if (!creating) onDismiss() },
+                onClick = { if (!saving) onDismiss() },
                 modifier = Modifier.align(Alignment.CenterEnd),
             ) {
                 Icon(
@@ -747,10 +792,7 @@ private fun SubscriptionContentMaterial(
             modifier = Modifier.fillMaxWidth(),
             enabled = canCreate,
         ) {
-            Text(
-                text = if (creating) stringResource(R.string.creating)
-                else stringResource(R.string.create_subscription),
-            )
+            Text(text = submitLabel)
         }
         Spacer(Modifier.height(20.dp))
     }

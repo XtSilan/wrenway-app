@@ -78,6 +78,7 @@ import com.wrenway.feature.devices.deviceSecondaryName
 import com.wrenway.feature.devices.rememberDeviceIcon
 import com.wrenway.proxy.ProxyMode
 import com.wrenway.proxy.ProxyTraffic
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -197,7 +198,7 @@ fun HomePagerMiuix(
                         IpCurrentCardMiuix(state.ipInfo, state.ipInfoLoading)
                         IpIspCardMiuix(state.ipInfo)
                         IpLocationCardMiuix(state.ipInfo)
-                        TrafficCardMiuix(state.traffic, state.connected)
+                        TrafficCardMiuix(state.traffic)
                         LearnMoreCard(onOpenUrl = actions.onOpenUrl)
                     }
                     Spacer(Modifier.height(bottomInnerPadding))
@@ -581,7 +582,7 @@ private fun LearnMoreCard(
 }
 
 @Composable
-private fun TrafficCardMiuix(traffic: ProxyTraffic, connected: Boolean) {
+private fun TrafficCardMiuix(traffic: ProxyTraffic) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -598,14 +599,6 @@ private fun TrafficCardMiuix(traffic: ProxyTraffic, connected: Boolean) {
                     fontWeight = FontWeight.SemiBold,
                     color = colorScheme.onSurface,
                 )
-                Spacer(Modifier.weight(1f))
-                if (connected) {
-                    Text(
-                        text = stringResource(R.string.home_status_normal),
-                        fontSize = 11.sp,
-                        color = Color(0xFF36D167),
-                    )
-                }
             }
             Spacer(Modifier.height(10.dp))
             LiveTrafficChart(
@@ -690,7 +683,7 @@ private fun IpCurrentCardMiuix(info: IpInfo?, loading: Boolean) {
     val ipValue = info?.ip ?: if (loading) "…" else stringResource(R.string.home_ip_unavailable)
 
     Card(modifier = Modifier.fillMaxWidth()) {
-        ArrowPreference(
+        BasicComponent(
             title = stringResource(R.string.home_current_ip),
             summary = ipValue,
             startAction = {
@@ -708,7 +701,7 @@ private fun IpCurrentCardMiuix(info: IpInfo?, loading: Boolean) {
 @Composable
 private fun IpIspCardMiuix(info: IpInfo?) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        ArrowPreference(
+        BasicComponent(
             title = stringResource(R.string.home_ip_isp),
             summary = info?.isp?.takeIf { it.isNotBlank() } ?: "—",
             startAction = {
@@ -727,7 +720,7 @@ private fun IpIspCardMiuix(info: IpInfo?) {
 @Composable
 private fun IpLocationCardMiuix(info: IpInfo?) {
     Card(modifier = Modifier.fillMaxWidth()) {
-        ArrowPreference(
+        BasicComponent(
             title = stringResource(R.string.home_ip_location),
             summary = info?.location?.takeIf { it.isNotBlank() } ?: "—",
             startAction = {

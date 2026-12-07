@@ -14,14 +14,13 @@ internal object GitHubReleaseParser {
         val apk: GitHubAssetDto,
     )
 
-    fun parse(release: GitHubReleaseDto): Parsed? {
-        // Prefer the universal APK when the release also carries per-ABI
-        // assets, so every device can install the same update package.
-        val apk = release.assets.firstOrNull {
-            isUniversalApk(it.name) && it.downloadUrl.isNotBlank()
-        } ?: release.assets.firstOrNull {
-            it.name.endsWith(".apk", ignoreCase = true) && it.downloadUrl.isNotBlank()
-        } ?: return null
+    /**
+     * Picks the APK for the device's preferred ABI order (for example
+     * [android.os.Build.SUPPORTED_ABIS]). Falls back to the universal APK when
+     * the release has no matching per-ABI asset.
+     */
+    fun parse(release: GitHubReleaseDto, preferredAbis: List<String> = emptyList()): Parsed? {
+        val apk = selectApk(release, preferredAbis) ?: return null
 
         val match = tagPattern.find(release.tagName.trim()) ?: return null
         val (major, minor, patch) = match.destructured
@@ -38,14 +37,26 @@ internal object GitHubReleaseParser {
         )
     }
 
-    fun checksumAsset(release: GitHubReleaseDto): GitHubAssetDto? {
+    fun checksumAsset(release: GitHubReleaseDto, apk: GitHubAssetDto?): GitHubAssetDto? {
         val checksums = release.assets.filter {
             it.name.endsWith(".sha256", ignoreCase = true) && it.downloadUrl.isNotBlank()
         }
-        val apk = parse(release)?.apk
         return checksums.firstOrNull {
             apk != null && it.name.equals(apk.name + ".sha256", ignoreCase = true)
         } ?: checksums.firstOrNull()
+    }
+
+    private fun selectApk(
+        release: GitHubReleaseDto,
+        preferredAbis: List<String>,
+    ): GitHubAssetDto? {
+        val apks = release.assets.filter {
+            it.name.endsWith(".apk", ignoreCase = true) && it.downloadUrl.isNotBlank()
+        }
+        preferredAbis.forEach { abi ->
+            apks.firstOrNull { it.name.endsWith("-$abi.apk", ignoreCase = true) }?.let { return it }
+        }
+        return apks.firstOrNull { isUniversalApk(it.name) } ?: apks.firstOrNull()
     }
 
     private fun isUniversalApk(name: String): Boolean {

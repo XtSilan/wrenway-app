@@ -96,6 +96,37 @@ class WrenwayRepository(
         return subscription
     }
 
+    suspend fun updateSubscription(
+        id: String,
+        name: String,
+        trafficLimitBytes: Long?,
+        uploadLimitMbps: Long,
+        downloadLimitMbps: Long,
+    ): Subscription {
+        val subscription = api.updateSubscription(
+            id,
+            UpdateSubscriptionRequest(
+                name = name,
+                trafficLimitBytes = trafficLimitBytes,
+                uploadLimitBps = uploadLimitMbps * MEGABIT,
+                downloadLimitBps = downloadLimitMbps * MEGABIT,
+            ),
+        ).subscription.toSubscription()
+        cachedSubscriptions = cachedSubscriptions.map { if (it.id == id) subscription else it }
+        return subscription
+    }
+
+    suspend fun deleteSubscription(id: String) {
+        api.deleteSubscription(id)
+        cachedSubscriptions = cachedSubscriptions.filterNot { it.id == id }
+    }
+
+    suspend fun resetSubscriptionUsage(id: String): Subscription {
+        val subscription = api.resetSubscriptionUsage(id).subscription.toSubscription()
+        cachedSubscriptions = cachedSubscriptions.map { if (it.id == id) subscription else it }
+        return subscription
+    }
+
     suspend fun trafficHistory(deviceId: String, range: String): TrafficHistory =
         api.trafficHistory(deviceId, range).toTrafficHistory()
 

@@ -23,6 +23,14 @@ val WrenwayLicenseComponents: List<LicenseComponent> = listOf(
         homepage = "https://github.com/compose-miuix-ui/miuix",
     ),
     LicenseComponent(
+        name = "KernelSU-Style-UI-Kit",
+        version = "main (vendored UI base)",
+        license = "GPL-3.0",
+        copyright = "Copyright chenaizhang and KernelSU-Style-UI-Kit contributors",
+        licenseAsset = "licenses/GPL-3.0.txt",
+        homepage = "https://github.com/chenaizhang/KernelSU-Style-UI-Kit",
+    ),
+    LicenseComponent(
         name = "Jetpack Compose / AndroidX",
         version = "2026.09.00 (BOM)",
         license = "Apache-2.0",
@@ -77,6 +85,22 @@ val WrenwayLicenseComponents: List<LicenseComponent> = listOf(
         copyright = "Copyright Jordan Davis",
         licenseAsset = "licenses/MIT.txt",
         homepage = "https://github.com/jordond/materialkolor",
+    ),
+    LicenseComponent(
+        name = "Mihomo",
+        version = "vendored (libclash.so)",
+        license = "MIT",
+        copyright = "Copyright MetaCubeX and Mihomo contributors",
+        licenseAsset = "licenses/MIT.txt",
+        homepage = "https://github.com/MetaCubeX/mihomo",
+    ),
+    LicenseComponent(
+        name = "Clash Meta for Android",
+        version = "vendored JNI bridge",
+        license = "GPL-3.0",
+        copyright = "Copyright MetaCubeX and Clash Meta for Android contributors",
+        licenseAsset = "licenses/GPL-3.0.txt",
+        homepage = "https://github.com/MetaCubeX/ClashMetaForAndroid",
     ),
     LicenseComponent(
         name = "HiddenApiBypass",

@@ -1,5 +1,6 @@
 package com.wrenway.core.data
 
+import android.os.Build
 import com.wrenway.core.model.AppRelease
 import com.wrenway.core.model.AppUpdateState
 import com.wrenway.core.network.GitHubApi
@@ -19,6 +20,7 @@ class AppUpdateRepository(
     private val github: GitHubApi,
     private val updater: AppUpdater,
     private val currentVersionCode: Int,
+    private val supportedAbis: List<String> = Build.SUPPORTED_ABIS.toList(),
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _state = MutableStateFlow(AppUpdateState())
@@ -70,10 +72,10 @@ class AppUpdateRepository(
 
     private suspend fun fetchLatestRelease(): AppRelease {
         val release = github.latestRelease()
-        val parsed = GitHubReleaseParser.parse(release)
+        val parsed = GitHubReleaseParser.parse(release, supportedAbis)
             ?: throw IOException("发布信息不完整或标签格式不支持")
         val sha256 = GitHubReleaseParser.sha256FromDigest(parsed.apk.digest)
-            ?: GitHubReleaseParser.checksumAsset(release)
+            ?: GitHubReleaseParser.checksumAsset(release, parsed.apk)
                 ?.let { github.downloadText(it.downloadUrl) }
                 ?.let(GitHubReleaseParser::sha256FromText)
             ?: throw IOException("发布缺少 SHA-256 校验信息")

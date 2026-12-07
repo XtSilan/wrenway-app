@@ -10,6 +10,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -35,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -189,9 +192,14 @@ fun LoginMiuix(state: LoginUiState, actions: LoginActions) {
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            TextButton(
+                            Text(
                                 text = stringResource(R.string.login_forgot),
-                                onClick = { actions.onModeChange(AuthMode.FORGOT) },
+                                fontSize = 14.sp,
+                                color = colorScheme.primary,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable { actions.onModeChange(AuthMode.FORGOT) }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
                             )
                             if (state.registrationEnabled) {
                                 Spacer(Modifier.width(8.dp))
@@ -204,16 +212,26 @@ fun LoginMiuix(state: LoginUiState, actions: LoginActions) {
                                         ),
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                TextButton(
+                                Text(
                                     text = stringResource(R.string.login_register),
-                                    onClick = { actions.onModeChange(AuthMode.REGISTER) },
+                                    fontSize = 14.sp,
+                                    color = colorScheme.primary,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable { actions.onModeChange(AuthMode.REGISTER) }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
                                 )
                             }
                         }
                     } else {
-                        TextButton(
+                        Text(
                             text = stringResource(R.string.login_back),
-                            onClick = { actions.onModeChange(AuthMode.LOGIN) },
+                            fontSize = 14.sp,
+                            color = colorScheme.primary,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable { actions.onModeChange(AuthMode.LOGIN) }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }
                 }
