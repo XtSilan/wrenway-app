@@ -41,25 +41,29 @@ internal fun rememberUpdateNotice(state: HomeUiState, actions: HomeActions): Upd
 
     val release = update.release
     val error = update.error
+    val percent = if (update.totalBytes > 0) {
+        ((update.downloadedBytes * 100) / update.totalBytes).toInt().coerceIn(0, 100)
+    } else {
+        0
+    }
 
     return when {
-        update.downloading -> {
-            val percent = if (update.totalBytes > 0) {
-                ((update.downloadedBytes * 100) / update.totalBytes).toInt()
-            } else {
-                0
-            }
-            UpdateNoticeUi(
-                message = stringResource(R.string.home_update_downloading, percent),
-                actionText = null,
-                action = null,
-            )
-        }
+        update.downloading -> UpdateNoticeUi(
+            message = stringResource(R.string.home_update_downloading, percent),
+            actionText = null,
+            action = null,
+        )
 
         update.downloaded -> UpdateNoticeUi(
             message = stringResource(R.string.home_update_downloaded),
             actionText = stringResource(R.string.home_install_action),
             action = actions.onInstallUpdate,
+        )
+
+        update.paused -> UpdateNoticeUi(
+            message = stringResource(R.string.home_update_paused, percent),
+            actionText = stringResource(R.string.home_update_action),
+            action = actions.onStartUpdate,
         )
 
         release != null -> UpdateNoticeUi(

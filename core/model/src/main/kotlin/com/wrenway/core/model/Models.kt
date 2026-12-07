@@ -70,7 +70,18 @@ data class AppRelease(
     val sizeBytes: Long,
     val minVersionCode: Int,
     val publishedAt: String? = null,
+    /** ABI suffix of the selected asset, e.g. arm64-v8a; empty for universal. */
+    val abi: String = "",
 )
+
+enum class AppUpdateErrorKind {
+    NETWORK,
+    SERVER,
+    HTTP,
+    CHECKSUM,
+    STORAGE,
+    PROTOCOL,
+}
 
 data class AppUpdateState(
     val visible: Boolean = false,
@@ -78,10 +89,13 @@ data class AppUpdateState(
     val release: AppRelease? = null,
     val upToDate: Boolean = false,
     val downloading: Boolean = false,
+    val paused: Boolean = false,
+    val resumable: Boolean = false,
     val downloaded: Boolean = false,
     val downloadedBytes: Long = 0,
     val totalBytes: Long = 0,
     val error: String? = null,
+    val errorKind: AppUpdateErrorKind? = null,
 )
 
 enum class SubscriptionStatus {

@@ -178,6 +178,11 @@ fun AboutScreenMiuix(
 private fun AboutUpdateDialogMiuix(state: AboutUiState, actions: AboutScreenActions) {
     val release = state.update.release
     if (release == null || !state.update.visible) return
+    val percent = if (state.update.totalBytes > 0) {
+        ((state.update.downloadedBytes * 100) / state.update.totalBytes).toInt().coerceIn(0, 100)
+    } else {
+        0
+    }
     OverlayDialog(
         show = true,
         title = stringResource(R.string.about_update_found, release.versionName),
@@ -193,7 +198,14 @@ private fun AboutUpdateDialogMiuix(state: AboutUiState, actions: AboutScreenActi
             }
             if (state.update.downloading) {
                 Text(
-                    text = stringResource(R.string.about_downloading),
+                    text = stringResource(R.string.about_downloading_progress, percent),
+                    fontSize = 12.sp,
+                    color = colorScheme.primary,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+            } else if (state.update.resumable) {
+                Text(
+                    text = stringResource(R.string.about_download_paused, percent),
                     fontSize = 12.sp,
                     color = colorScheme.primary,
                     modifier = Modifier.padding(bottom = 12.dp),
@@ -208,7 +220,11 @@ private fun AboutUpdateDialogMiuix(state: AboutUiState, actions: AboutScreenActi
                 )
                 Spacer(Modifier.width(20.dp))
                 TextButton(
-                    text = stringResource(R.string.about_update_download),
+                    text = when {
+                        state.update.downloaded -> stringResource(R.string.about_install_update)
+                        state.update.resumable -> stringResource(R.string.about_resume_download, percent)
+                        else -> stringResource(R.string.about_update_download)
+                    },
                     onClick = actions.onStartUpdate,
                     modifier = Modifier.weight(1f),
                     enabled = !state.update.downloading,
@@ -222,9 +238,15 @@ private fun AboutUpdateDialogMiuix(state: AboutUiState, actions: AboutScreenActi
 @Composable
 private fun aboutUpdateSummary(update: com.wrenway.core.model.AppUpdateState): String? {
     val release = update.release
+    val percent = if (update.totalBytes > 0) {
+        ((update.downloadedBytes * 100) / update.totalBytes).toInt().coerceIn(0, 100)
+    } else {
+        0
+    }
     return when {
         update.checking -> stringResource(R.string.about_checking_update)
-        update.downloading -> stringResource(R.string.about_downloading)
+        update.downloading -> stringResource(R.string.about_downloading_progress, percent)
+        update.paused -> stringResource(R.string.about_download_paused, percent)
         !update.error.isNullOrBlank() -> update.error
         release != null -> stringResource(R.string.about_update_found, release.versionName)
         update.upToDate -> stringResource(R.string.about_update_latest)

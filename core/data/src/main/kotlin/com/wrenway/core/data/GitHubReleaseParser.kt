@@ -12,7 +12,10 @@ internal object GitHubReleaseParser {
         val versionName: String,
         val versionCode: Int,
         val apk: GitHubAssetDto,
+        val abi: String,
     )
+
+    private val abiNames = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
 
     /**
      * Picks the APK for the device's preferred ABI order (for example
@@ -34,6 +37,7 @@ internal object GitHubReleaseParser {
             versionName = "$major.$minor.$patch",
             versionCode = versionCode,
             apk = apk,
+            abi = abiNames.firstOrNull { apk.name.endsWith("-$it.apk", ignoreCase = true) }.orEmpty(),
         )
     }
 

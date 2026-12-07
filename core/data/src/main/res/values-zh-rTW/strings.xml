@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="update_download_channel">應用程式更新</string>
+    <string name="update_download_starting">正在準備更新…</string>
+    <string name="update_download_progress">正在下載更新 %1$d%%</string>
+    <string name="update_download_complete_title">更新已下載</string>
+    <string name="update_download_complete_text">Wrenway %1$s 已準備好安裝</string>
+</resources>

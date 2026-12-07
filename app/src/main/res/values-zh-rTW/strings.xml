@@ -100,9 +100,13 @@
     <string name="about_check_update">檢查更新</string>
     <string name="about_checking_update">正在檢查…</string>
     <string name="about_downloading">正在下載…</string>
+    <string name="about_downloading_progress">正在下載 %1$d%%</string>
+    <string name="about_resume_download">繼續下載（%1$d%%）</string>
+    <string name="about_download_paused">下載已暫停（%1$d%%）</string>
     <string name="about_update_found">發現新版本 %1$s</string>
     <string name="about_update_failed">檢查更新失敗</string>
     <string name="about_update_download">下載並安裝</string>
+    <string name="about_install_update">安裝更新</string>
     <string name="about_update_skip">略過此版本</string>
     <string name="about_update_latest">目前已是最新版本</string>
     <string name="home_connect_disconnected">未連線到裝置</string>
@@ -146,6 +150,7 @@
     <string name="home_notice_devices_failed">載入裝置失敗：%1$s</string>
     <string name="home_update_available">發現新版本 %1$s</string>
     <string name="home_update_downloading">正在下載更新 %1$d%%</string>
+    <string name="home_update_paused">更新已暫停（%1$d%%），點擊繼續</string>
     <string name="home_update_downloaded">新版本已下載</string>
     <string name="home_update_failed">更新失敗：%1$s</string>
     <string name="home_update_action">立即更新</string>

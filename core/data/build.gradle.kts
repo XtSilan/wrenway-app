@@ -43,6 +43,7 @@ dependencies {
     api(project(":core:network"))
     api(project(":core:auth"))
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.work.runtime)
     implementation(platform(libs.okhttp.bom))
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.core)

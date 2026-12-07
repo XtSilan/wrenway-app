@@ -169,6 +169,11 @@ fun AboutScreenMaterial(
 private fun AboutUpdateDialogMaterial(state: AboutUiState, actions: AboutScreenActions) {
     val release = state.update.release
     if (release == null || !state.update.visible) return
+    val percent = if (state.update.totalBytes > 0) {
+        ((state.update.downloadedBytes * 100) / state.update.totalBytes).toInt().coerceIn(0, 100)
+    } else {
+        0
+    }
     AlertDialog(
         onDismissRequest = actions.onDismissUpdate,
         title = { Text(stringResource(R.string.about_update_found, release.versionName)) },
@@ -179,7 +184,10 @@ private fun AboutUpdateDialogMaterial(state: AboutUiState, actions: AboutScreenA
                 }
                 if (state.update.downloading) {
                     Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.about_downloading))
+                    Text(stringResource(R.string.about_downloading_progress, percent))
+                } else if (state.update.resumable) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.about_download_paused, percent))
                 }
             }
         },
@@ -188,7 +196,13 @@ private fun AboutUpdateDialogMaterial(state: AboutUiState, actions: AboutScreenA
                 onClick = actions.onStartUpdate,
                 enabled = !state.update.downloading,
             ) {
-                Text(stringResource(R.string.about_update_download))
+                Text(
+                    when {
+                        state.update.downloaded -> stringResource(R.string.about_install_update)
+                        state.update.resumable -> stringResource(R.string.about_resume_download, percent)
+                        else -> stringResource(R.string.about_update_download)
+                    },
+                )
             }
         },
         dismissButton = {
@@ -205,9 +219,15 @@ private fun AboutUpdateDialogMaterial(state: AboutUiState, actions: AboutScreenA
 @Composable
 private fun aboutUpdateSummary(update: com.wrenway.core.model.AppUpdateState): String? {
     val release = update.release
+    val percent = if (update.totalBytes > 0) {
+        ((update.downloadedBytes * 100) / update.totalBytes).toInt().coerceIn(0, 100)
+    } else {
+        0
+    }
     return when {
         update.checking -> stringResource(R.string.about_checking_update)
-        update.downloading -> stringResource(R.string.about_downloading)
+        update.downloading -> stringResource(R.string.about_downloading_progress, percent)
+        update.paused -> stringResource(R.string.about_download_paused, percent)
         !update.error.isNullOrBlank() -> update.error
         release != null -> stringResource(R.string.about_update_found, release.versionName)
         update.upToDate -> stringResource(R.string.about_update_latest)

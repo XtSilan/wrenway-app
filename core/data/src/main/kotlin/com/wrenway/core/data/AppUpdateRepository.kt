@@ -1,7 +1,16 @@
 package com.wrenway.core.data
 
+import android.content.Context
 import android.os.Build
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.wrenway.core.model.AppRelease
+import com.wrenway.core.model.AppUpdateErrorKind
 import com.wrenway.core.model.AppUpdateState
 import com.wrenway.core.network.GitHubApi
 import kotlinx.coroutines.CancellationException
@@ -14,20 +23,28 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 class AppUpdateRepository(
+    context: Context,
     private val github: GitHubApi,
     private val updater: AppUpdater,
     private val currentVersionCode: Int,
     private val supportedAbis: List<String> = Build.SUPPORTED_ABIS.toList(),
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val workManager = WorkManager.getInstance(context.applicationContext)
     private val _state = MutableStateFlow(AppUpdateState())
     val state: StateFlow<AppUpdateState> = _state.asStateFlow()
 
-    private var downloadedFile: java.io.File? = null
+    private var downloadedFile: File? = null
     private var dismissedVersionCode: Int? = null
+
+    init {
+        observeWork()
+    }
 
     fun cleanup() {
         updater.cleanupOnStart()
@@ -37,15 +54,22 @@ class AppUpdateRepository(
     suspend fun check(auto: Boolean) {
         val current = _state.value
         if (current.checking || current.downloading) return
-        _state.update { it.copy(checking = true, error = null, upToDate = false) }
+        _state.update { it.copy(checking = true, error = null, errorKind = null, upToDate = false) }
         try {
             val release = fetchLatestRelease()
+            withContext(Dispatchers.IO) {
+                updater.cleanupOnStart()
+                updater.pruneStalePartial(release)
+            }
             val skipped = updater.skippedVersionCode()
             val available = release.versionCode > currentVersionCode &&
                 (!auto || release.versionCode != skipped) &&
                 (!auto || release.versionCode != dismissedVersionCode)
             val cached = release.takeIf { available }?.let {
                 withContext(Dispatchers.IO) { updater.cachedRelease(it) }
+            }
+            val partial = release.takeIf { available && cached == null }?.let {
+                withContext(Dispatchers.IO) { updater.resumeInfo(it) }
             }
             downloadedFile = cached
             _state.update {
@@ -55,6 +79,12 @@ class AppUpdateRepository(
                     release = release.takeIf { available },
                     upToDate = !available && !auto,
                     downloaded = cached != null,
+                    paused = partial != null,
+                    resumable = partial != null,
+                    downloadedBytes = cached?.length() ?: partial?.downloadedBytes ?: 0L,
+                    totalBytes = release.sizeBytes,
+                    error = null,
+                    errorKind = null,
                 )
             }
         } catch (error: CancellationException) {
@@ -65,6 +95,7 @@ class AppUpdateRepository(
                     checking = false,
                     visible = !auto,
                     error = error.message ?: "检查更新失败",
+                    errorKind = AppUpdateErrorKind.NETWORK,
                 )
             }
         }
@@ -89,47 +120,115 @@ class AppUpdateRepository(
             sizeBytes = parsed.apk.size,
             minVersionCode = 0,
             publishedAt = release.publishedAt,
+            abi = parsed.abi,
         )
     }
 
     fun startUpdate() {
-        val release = _state.value.release ?: return
-        if (_state.value.downloading) return
+        val state = _state.value
+        val release = state.release ?: return
+        if (state.downloading) return
+        if (state.downloaded) {
+            installDownloaded()
+            return
+        }
+        _state.update {
+            it.copy(
+                downloading = true,
+                paused = false,
+                resumable = false,
+                downloaded = false,
+                error = null,
+                errorKind = null,
+            )
+        }
+        val request = OneTimeWorkRequestBuilder<DownloadUpdateWorker>()
+            .setInputData(DownloadUpdateWorker.inputData(release))
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build(),
+            )
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.SECONDS)
+            .build()
+        workManager.enqueueUniqueWork(
+            DownloadUpdateWorker.WORK_NAME,
+            ExistingWorkPolicy.REPLACE,
+            request,
+        )
+    }
+
+    private fun observeWork() {
         scope.launch {
-            _state.update {
-                it.copy(
-                    downloading = true,
-                    error = null,
-                    downloadedBytes = 0,
-                    totalBytes = release.sizeBytes,
-                )
-            }
-            try {
-                val file = updater.download(release) { downloaded, total ->
-                    _state.update {
-                        it.copy(downloadedBytes = downloaded, totalBytes = total)
-                    }
+            workManager
+                .getWorkInfosForUniqueWorkFlow(DownloadUpdateWorker.WORK_NAME)
+                .collect { infos ->
+                    infos.firstOrNull()?.let(::handleWorkInfo)
                 }
+        }
+    }
+
+    private fun handleWorkInfo(info: WorkInfo) {
+        when (info.state) {
+            WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED -> {
+                val downloaded = info.progress.getLong(DownloadUpdateWorker.KEY_DOWNLOADED, 0L)
+                val total = info.progress.getLong(DownloadUpdateWorker.KEY_TOTAL, 0L)
+                _state.update {
+                    it.copy(
+                        downloading = true,
+                        paused = false,
+                        resumable = false,
+                        downloadedBytes = downloaded,
+                        totalBytes = total.takeIf { value -> value > 0L } ?: it.totalBytes,
+                    )
+                }
+            }
+
+            WorkInfo.State.SUCCEEDED -> {
+                val release = _state.value.release ?: return
+                val file = updater.cachedRelease(release) ?: return
                 downloadedFile = file
                 _state.update {
                     it.copy(
                         downloading = false,
+                        paused = false,
+                        resumable = false,
                         downloaded = true,
                         visible = true,
+                        downloadedBytes = file.length(),
+                        totalBytes = file.length(),
                         error = null,
-                    )
-                }
-                runCatching { updater.install(file) }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                _state.update {
-                    it.copy(
-                        downloading = false,
-                        error = error.message ?: "更新失败，请重试",
+                        errorKind = null,
                     )
                 }
             }
+
+            WorkInfo.State.FAILED -> {
+                val release = _state.value.release ?: return
+                val partial = updater.resumeInfo(release)
+                _state.update {
+                    it.copy(
+                        downloading = false,
+                        paused = partial != null,
+                        resumable = partial != null,
+                        downloadedBytes = partial?.downloadedBytes ?: 0L,
+                        totalBytes = partial?.totalBytes?.takeIf { value -> value > 0L }
+                            ?: it.totalBytes,
+                        error = if (partial != null) "网络中断，下载已暂停" else "下载失败，请重试",
+                        errorKind = if (partial != null) {
+                            AppUpdateErrorKind.NETWORK
+                        } else {
+                            AppUpdateErrorKind.HTTP
+                        },
+                    )
+                }
+            }
+
+            WorkInfo.State.CANCELLED -> {
+                _state.update { it.copy(downloading = false, paused = false, resumable = false) }
+            }
+
+            else -> Unit
         }
     }
 
@@ -147,14 +246,21 @@ class AppUpdateRepository(
     }
 
     fun skipUpdate() {
-        val versionCode = _state.value.release?.versionCode ?: return
-        updater.skipVersion(versionCode)
+        val release = _state.value.release ?: return
+        updater.skipVersion(release.versionCode)
+        workManager.cancelUniqueWork(DownloadUpdateWorker.WORK_NAME)
+        scope.launch {
+            withContext(Dispatchers.IO) { updater.discardPartial(release) }
+        }
         _state.update {
             it.copy(
                 visible = false,
                 upToDate = false,
+                paused = false,
+                resumable = false,
                 release = null,
                 error = null,
+                errorKind = null,
             )
         }
     }
@@ -166,6 +272,7 @@ class AppUpdateRepository(
                 visible = false,
                 upToDate = false,
                 error = null,
+                errorKind = null,
             )
         }
     }

@@ -24,6 +24,7 @@ class WrenwayContainer(
     val captchaCoordinator = CaptchaCoordinator()
     private val appUpdater = AppUpdater(appContext)
     val updateRepository = AppUpdateRepository(
+        appContext,
         GitHubApi(GitHubApi.OWNER, GitHubApi.REPO),
         appUpdater,
         currentVersionCode,

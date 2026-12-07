@@ -101,11 +101,15 @@
     <string name="page_devices">Devices</string>
     <string name="about_check_update">Check for updates</string>
     <string name="about_downloading">Downloading…</string>
+    <string name="about_downloading_progress">Downloading %1$d%%</string>
+    <string name="about_resume_download">Resume (%1$d%%)</string>
+    <string name="about_download_paused">Download paused (%1$d%%)</string>
     <string name="about_checking_update">Checking…</string>
     <string name="about_update_latest">You are on the latest version</string>
     <string name="about_update_found">Version %1$s is available</string>
     <string name="about_update_failed">Update check failed</string>
     <string name="about_update_download">Download and install</string>
+    <string name="about_install_update">Install update</string>
     <string name="about_update_skip">Skip this version</string>
     <string name="home_connect_disconnected">Not connected to a device</string>
     <string name="home_connect_click">Tap to connect</string>
@@ -148,6 +152,7 @@
     <string name="home_notice_devices_failed">Failed to load devices: %1$s</string>
     <string name="home_update_available">New version %1$s available</string>
     <string name="home_update_downloading">Downloading update %1$d%%</string>
+    <string name="home_update_paused">Update paused (%1$d%%), tap to resume</string>
     <string name="home_update_downloaded">Update downloaded</string>
     <string name="home_update_failed">Update failed: %1$s</string>
     <string name="home_update_action">Update now</string>
