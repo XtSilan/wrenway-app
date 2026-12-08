@@ -251,11 +251,9 @@ private fun SubscriptionContentMiuix(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .imePadding()
             .verticalScroll(scrollState),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        DialogImeResizeEffect()
         Column {
             SectionLabelMiuix(stringResource(R.string.subscription_name))
             Spacer(Modifier.height(6.dp))

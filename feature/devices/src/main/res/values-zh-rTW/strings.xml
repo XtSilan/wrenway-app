@@ -74,7 +74,7 @@
     <string name="total_traffic">總量</string>
     <string name="no_subscription_url">沒有訂閱連結</string>
     <string name="copy_link">複製連結</string>
-    <string name="open_in_clash">在 Clash 中開啟</string>
+    <string name="open_in_clash">開啟 Clash</string>
     <string name="link_copied">已複製訂閱連結</string>
     <string name="clash_not_installed">未安裝 Clash Meta / Mihomo</string>
     <string name="no_subscriptions">尚無訂閱</string>

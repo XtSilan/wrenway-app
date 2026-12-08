@@ -24,7 +24,7 @@
     <string name="permission_status_missing_title">需要完成授权</string>
     <string name="permission_prompt_title">权限申请</string>
     <string name="permission_prompt_message">请授予通知和存储权限，用于接收状态通知并保存下载文件。相机权限仅在你扫码时申请。</string>
-    <string name="permission_prompt_confirm">去授权</string>
+    <string name="permission_prompt_confirm">允许</string>
     <string name="permission_prompt_later">稍后</string>
     <string name="home">主页</string>
     <string name="settings">设置</string>

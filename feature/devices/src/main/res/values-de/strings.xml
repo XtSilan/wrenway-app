@@ -74,7 +74,7 @@
     <string name="total_traffic">Gesamt</string>
     <string name="no_subscription_url">Kein Abonnement-Link</string>
     <string name="copy_link">Link kopieren</string>
-    <string name="open_in_clash">In Clash öffnen</string>
+    <string name="open_in_clash">Clash öffnen</string>
     <string name="link_copied">Abonnement-Link kopiert</string>
     <string name="clash_not_installed">Clash Meta / Mihomo ist nicht installiert</string>
     <string name="no_subscriptions">Noch keine Abonnements</string>

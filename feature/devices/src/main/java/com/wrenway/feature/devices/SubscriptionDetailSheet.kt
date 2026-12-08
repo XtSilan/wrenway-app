@@ -223,7 +223,7 @@ private fun SubscriptionDetailMiuix(subscription: Subscription) {
                 modifier = Modifier.weight(1f),
                 enabled = url.isNotBlank(),
             ) {
-                MiuixText(stringResource(R.string.copy_link))
+                MiuixText(stringResource(R.string.copy_link), maxLines = 1)
             }
             Button(
                 onClick = { if (url.isNotBlank()) openClash(context, subscription) },
@@ -231,7 +231,7 @@ private fun SubscriptionDetailMiuix(subscription: Subscription) {
                 enabled = url.isNotBlank(),
                 colors = ButtonDefaults.buttonColorsPrimary(),
             ) {
-                MiuixText(stringResource(R.string.open_in_clash))
+                MiuixText(stringResource(R.string.open_in_clash), maxLines = 1)
             }
         }
         Spacer(Modifier.height(24.dp))

@@ -24,7 +24,7 @@
     <string name="permission_status_missing_title">Требуются разрешения</string>
     <string name="permission_prompt_title">Запрос разрешений</string>
     <string name="permission_prompt_message">Разрешите уведомления и доступ к файлам, чтобы Wrenway мог показывать статус и сохранять загрузки. Доступ к камере запрашивается только при сканировании QR-кода.</string>
-    <string name="permission_prompt_confirm">Предоставить разрешения</string>
+    <string name="permission_prompt_confirm">Разрешить</string>
     <string name="permission_prompt_later">Позже</string>
     <string name="home">Главная</string>
     <string name="confirm">Подтвердить</string>

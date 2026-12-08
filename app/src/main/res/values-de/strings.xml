@@ -24,7 +24,7 @@
     <string name="permission_status_missing_title">Berechtigungen erforderlich</string>
     <string name="permission_prompt_title">Berechtigungsanfrage</string>
     <string name="permission_prompt_message">Erlaube Benachrichtigungen und Speicherzugriff, damit Wrenway Statusmeldungen anzeigen und Downloads speichern kann. Der Kamerazugriff wird nur beim Scannen eines QR-Codes angefragt.</string>
-    <string name="permission_prompt_confirm">Berechtigungen erteilen</string>
+    <string name="permission_prompt_confirm">Erlauben</string>
     <string name="permission_prompt_later">Später</string>
     <string name="home">Start</string>
     <string name="confirm">Bestätigen</string>

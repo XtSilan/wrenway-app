@@ -24,7 +24,7 @@
     <string name="permission_status_missing_title">尚未完成授權</string>
     <string name="permission_prompt_title">權限申請</string>
     <string name="permission_prompt_message">請授予通知與儲存權限，用於接收狀態通知並儲存下載檔案。相機權限僅在你掃碼時申請。</string>
-    <string name="permission_prompt_confirm">前往授權</string>
+    <string name="permission_prompt_confirm">允許</string>
     <string name="permission_prompt_later">稍後</string>
     <string name="home">首頁</string>
     <string name="settings">設定</string>

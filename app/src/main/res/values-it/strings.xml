@@ -24,7 +24,7 @@
     <string name="permission_status_missing_title">Autorizzazioni richieste</string>
     <string name="permission_prompt_title">Richiesta di autorizzazione</string>
     <string name="permission_prompt_message">Consenti notifiche e archiviazione file così che Wrenway possa mostrare gli aggiornamenti di stato e salvare i download. L\'accesso alla fotocamera viene richiesto solo quando scansioni un codice QR.</string>
-    <string name="permission_prompt_confirm">Concedi autorizzazioni</string>
+    <string name="permission_prompt_confirm">Consenti</string>
     <string name="permission_prompt_later">Più tardi</string>
     <string name="home">Home</string>
     <string name="confirm">Conferma</string>

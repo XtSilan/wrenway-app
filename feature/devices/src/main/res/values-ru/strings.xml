@@ -74,7 +74,7 @@
     <string name="total_traffic">Всего</string>
     <string name="no_subscription_url">Нет ссылки на подписку</string>
     <string name="copy_link">Скопировать ссылку</string>
-    <string name="open_in_clash">Открыть в Clash</string>
+    <string name="open_in_clash">Открыть Clash</string>
     <string name="link_copied">Ссылка на подписку скопирована</string>
     <string name="clash_not_installed">Clash Meta / Mihomo не установлен</string>
     <string name="no_subscriptions">Подписок пока нет</string>

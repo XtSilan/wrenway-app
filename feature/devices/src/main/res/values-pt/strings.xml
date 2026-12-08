@@ -74,7 +74,7 @@
     <string name="total_traffic">Total</string>
     <string name="no_subscription_url">Sem link de assinatura</string>
     <string name="copy_link">Copiar link</string>
-    <string name="open_in_clash">Abrir no Clash</string>
+    <string name="open_in_clash">Abrir Clash</string>
     <string name="link_copied">Link de assinatura copiado</string>
     <string name="clash_not_installed">Clash Meta / Mihomo não está instalado</string>
     <string name="no_subscriptions">Nenhuma assinatura ainda</string>

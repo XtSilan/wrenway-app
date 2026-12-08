@@ -24,7 +24,7 @@
     <string name="permission_status_missing_title">権限が必要です</string>
     <string name="permission_prompt_title">権限のリクエスト</string>
     <string name="permission_prompt_message">通知とファイルストレージを許可すると、Wrenway が状態の更新を表示し、ダウンロードを保存できます。カメラへのアクセスは QR コードをスキャンするときのみ要求されます。</string>
-    <string name="permission_prompt_confirm">権限を許可</string>
+    <string name="permission_prompt_confirm">許可</string>
     <string name="permission_prompt_later">後で</string>
     <string name="home">ホーム</string>
     <string name="confirm">確認</string>
