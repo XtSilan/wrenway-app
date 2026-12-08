@@ -1,5 +1,11 @@
 package com.wrenway.feature.devices
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button as MaterialButton
@@ -31,13 +38,18 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wrenway.core.designsystem.LocalUiMode
@@ -75,6 +87,7 @@ fun DeviceShareDetailSheet(
             show = true,
             title = title,
             onDismissRequest = onDismiss,
+            insideMargin = DpSize(20.dp, 20.dp),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
@@ -431,6 +444,62 @@ private fun ShareListRowMaterial(share: DeviceShare, onClick: () -> Unit) {
             )
         }
     }
+}
+
+@Composable
+fun ShareSkeletonTiles(base: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        repeat(2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                repeat(5) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(48.dp).background(base, CircleShape))
+                        Spacer(Modifier.height(4.dp))
+                        Box(
+                            Modifier
+                                .size(width = 34.dp, height = 8.dp)
+                                .background(base, RoundedCornerShape(4.dp)),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ShareShimmer(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "share-skeleton")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "share-skeleton-sweep",
+    )
+    Box(
+        modifier = modifier.drawWithContent {
+            drawContent()
+            val band = size.width * 0.45f
+            val start = -band + progress * (size.width + band)
+            drawRect(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color.White.copy(alpha = 0.28f),
+                        Color.Transparent,
+                    ),
+                    startX = start,
+                    endX = start + band,
+                ),
+            )
+        },
+    )
 }
 
 @Composable

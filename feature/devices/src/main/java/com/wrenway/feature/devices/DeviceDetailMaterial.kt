@@ -107,7 +107,7 @@ fun DeviceDetailBodyMaterial(
     ) {
         Spacer(Modifier.height(12.dp))
         DeviceOverviewCardMaterial(device)
-        if (!device.shared && (shares.isNotEmpty() || sharesLoading)) {
+        if (!device.shared && (shares.isNotEmpty() || (sharesLoading && device.sharing))) {
             Spacer(Modifier.height(18.dp))
             DeviceShareSectionMaterial(
                 shares = shares,
@@ -156,17 +156,15 @@ private fun DeviceShareSectionMaterial(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                if (loading) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                }
             }
             Spacer(Modifier.height(10.dp))
             if (shares.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.device_share_empty),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (loading) {
+                    Box {
+                        ShareSkeletonTiles(base = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+                        ShareShimmer(Modifier.matchParentSize())
+                    }
+                }
             } else {
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val cellWidth = 52.dp
@@ -665,13 +663,6 @@ private fun SubscriptionSectionMaterial(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = Icons.Rounded.Layers,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.subscriptions_manage),
             fontSize = 15.sp,

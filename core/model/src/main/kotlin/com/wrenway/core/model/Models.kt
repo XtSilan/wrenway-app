@@ -25,6 +25,7 @@ data class Device(
     val distroLike: String = "",
     val distroVersion: String = "",
     val shared: Boolean = false,
+    val sharing: Boolean = false,
     val shareId: String = "",
     val shareStatus: String = "",
     val ownerName: String = "",

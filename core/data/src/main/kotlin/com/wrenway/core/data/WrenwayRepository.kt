@@ -255,6 +255,7 @@ private fun DeviceDto.toDevice(): Device {
         distroLike = distroLike.orEmpty(),
         distroVersion = distroVersion.orEmpty(),
         shared = shared,
+        sharing = sharing,
         shareId = shareId.orEmpty(),
         shareStatus = shareStatus.orEmpty(),
         ownerName = ownerName.orEmpty(),

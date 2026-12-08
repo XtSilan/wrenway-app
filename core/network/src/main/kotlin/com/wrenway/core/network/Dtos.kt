@@ -195,6 +195,7 @@ data class DeviceDto(
     @SerialName("subscription_error") val subscriptionError: String? = null,
     @SerialName("subscription_url") val subscriptionUrl: String? = null,
     val shared: Boolean = false,
+    val sharing: Boolean = false,
     @SerialName("share_id") val shareId: String? = null,
     @SerialName("share_status") val shareStatus: String? = null,
     @SerialName("owner_name") val ownerName: String? = null,

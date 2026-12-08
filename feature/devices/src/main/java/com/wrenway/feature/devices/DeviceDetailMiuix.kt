@@ -111,7 +111,7 @@ fun DeviceDetailBodyMiuix(
     ) {
         Spacer(Modifier.height(12.dp))
         DeviceOverviewCardMiuix(device)
-        if (!device.shared && (shares.isNotEmpty() || sharesLoading)) {
+        if (!device.shared && (shares.isNotEmpty() || (sharesLoading && device.sharing))) {
             Spacer(Modifier.height(18.dp))
             DeviceShareSectionMiuix(
                 shares = shares,
@@ -491,17 +491,15 @@ private fun DeviceShareSectionMiuix(
                     fontWeight = FontWeight.SemiBold,
                     color = colorScheme.onSurface,
                 )
-                if (loading) {
-                    InfiniteProgressIndicator(modifier = Modifier.size(16.dp))
-                }
             }
             Spacer(Modifier.height(10.dp))
             if (shares.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.device_share_empty),
-                    fontSize = 12.sp,
-                    color = colorScheme.onSurfaceVariantSummary,
-                )
+                if (loading) {
+                    Box {
+                        ShareSkeletonTiles(base = colorScheme.onSurface.copy(alpha = 0.12f))
+                        ShareShimmer(Modifier.matchParentSize())
+                    }
+                }
             } else {
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val cellWidth = 52.dp
@@ -647,13 +645,6 @@ private fun SubscriptionSectionMiuix(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = MiuixIcons.Layers,
-            contentDescription = null,
-            tint = colorScheme.primary,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.subscriptions_manage),
             fontSize = 15.sp,

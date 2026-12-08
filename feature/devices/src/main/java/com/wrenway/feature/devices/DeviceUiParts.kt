@@ -87,7 +87,7 @@ fun SharedRibbon(modifier: Modifier = Modifier) {
     val foreground = if (miuix) MiuixTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimary
     Box(
         modifier = modifier
-            .size(width = 92.dp, height = 26.dp)
+            .size(width = 112.dp, height = 28.dp)
             .rotate(45f)
             .background(background, RoundedCornerShape(4.dp)),
         contentAlignment = Alignment.Center,

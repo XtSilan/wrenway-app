@@ -241,11 +241,11 @@ private fun LazyGridItemScope.DeviceCardMaterial(
                 bitmap = icon,
                 modifier = Modifier.align(Alignment.TopStart),
             )
-            if (device.shared) {
+            if (device.shared || device.sharing) {
                 SharedRibbon(
                     Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = 26.dp, y = (-12).dp),
+                        .offset(x = 53.dp, y = (-11).dp),
                 )
             }
             Column(modifier = Modifier.align(Alignment.BottomStart)) {

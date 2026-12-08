@@ -2,7 +2,9 @@ package com.wrenway.feature.devices
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,6 +22,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wrenway.core.designsystem.LocalUiMode
@@ -49,6 +52,7 @@ fun DeviceShareLinkSheet(share: DeviceShare, onDismiss: () -> Unit) {
             show = true,
             title = stringResource(R.string.device_share_link_title),
             onDismissRequest = onDismiss,
+            insideMargin = DpSize(20.dp, 20.dp),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
@@ -81,6 +85,7 @@ fun DeviceShareLinkSheet(share: DeviceShare, onDismiss: () -> Unit) {
                         color = colorScheme.onSurfaceVariantSummary,
                     )
                 }
+                Spacer(Modifier.height(20.dp))
             }
         }
 
