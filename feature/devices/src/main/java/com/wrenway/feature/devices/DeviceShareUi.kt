@@ -6,7 +6,9 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +46,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.painterResource
+import com.wrenway.core.designsystem.theme.isInDarkTheme
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -278,13 +283,13 @@ fun DeviceSharesPage(
                             Box(
                                 modifier = Modifier
                                     .size(40.dp)
-                                    .background(colorScheme.primary.copy(alpha = 0.12f), CircleShape),
+                                    .background(shareActionColor(), CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 MiuixText(
                                     text = "+",
                                     fontSize = 20.sp,
-                                    color = colorScheme.primary,
+                                    color = colorScheme.onSurfaceVariantSummary,
                                 )
                             }
                             Spacer(Modifier.width(12.dp))
@@ -352,14 +357,25 @@ private fun ShareListRow(share: DeviceShare, onClick: () -> Unit) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(colorScheme.surfaceContainer, CircleShape),
+                    .background(shareAvatarColor(), CircleShape)
+                    .border(1.dp, shareAvatarBorderColor(), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                MiuixText(
-                    text = if (share.isPending) "…" else title.take(1).uppercase(),
-                    fontSize = 15.sp,
-                    color = colorScheme.onSurface,
-                )
+                if (share.isPending) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_share_pending_user),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(Color(0xFF444343)),
+                        modifier = Modifier.size(22.dp),
+                    )
+                } else {
+                    MiuixText(
+                        text = title.take(1).uppercase(),
+                        fontSize = 15.sp,
+                        color = if (isInDarkTheme()) Color.Black.copy(alpha = 0.78f)
+                        else colorScheme.onSurface,
+                    )
+                }
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -408,14 +424,25 @@ private fun ShareListRowMaterial(share: DeviceShare, onClick: () -> Unit) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
+                    .background(shareAvatarColor(), CircleShape)
+                    .border(1.dp, shareAvatarBorderColor(), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = if (share.isPending) "…" else title.take(1).uppercase(),
-                    fontSize = 15.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                if (share.isPending) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_share_pending_user),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(Color(0xFF444343)),
+                        modifier = Modifier.size(22.dp),
+                    )
+                } else {
+                    Text(
+                        text = title.take(1).uppercase(),
+                        fontSize = 15.sp,
+                        color = if (isInDarkTheme()) Color.Black.copy(alpha = 0.78f)
+                        else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -445,6 +472,17 @@ private fun ShareListRowMaterial(share: DeviceShare, onClick: () -> Unit) {
         }
     }
 }
+
+@Composable
+fun shareAvatarColor(): Color = Color.White
+
+@Composable
+fun shareAvatarBorderColor(): Color =
+    if (isInDarkTheme()) Color.White.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.08f)
+
+@Composable
+fun shareActionColor(): Color =
+    if (isInDarkTheme()) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)
 
 @Composable
 fun ShareSkeletonTiles(base: Color, modifier: Modifier = Modifier) {

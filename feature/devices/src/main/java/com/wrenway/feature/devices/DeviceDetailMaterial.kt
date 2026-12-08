@@ -4,7 +4,9 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +56,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -223,21 +228,27 @@ private fun ShareCellMaterialView(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .background(
-                            if (pending) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                            else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            CircleShape,
-                        ),
+                        .background(shareAvatarColor(), CircleShape)
+                        .border(1.dp, shareAvatarBorderColor(), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = if (pending) "…" else label.take(1).uppercase(),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (pending) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                    )
+                    if (pending) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_share_pending_user),
+                            contentDescription = null,
+                            colorFilter = ColorFilter.tint(Color(0xFF444343)),
+                            modifier = Modifier.size(24.dp),
+                        )
+                    } else {
+                        Text(
+                            text = label.take(1).uppercase(),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isInDarkTheme()) Color.Black.copy(alpha = 0.78f)
+                            else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -280,7 +291,7 @@ private fun ShareActionTileMaterial(
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
+                .background(shareActionColor(), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -660,7 +671,7 @@ private fun SubscriptionSectionMaterial(
     onDeleteSubscription: (Subscription) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
