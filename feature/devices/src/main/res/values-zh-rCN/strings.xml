@@ -14,6 +14,7 @@
     <string name="device_offline">离线</string>
     <string name="device_error">异常</string>
     <string name="device_connecting">连接中</string>
+    <string name="device_shared_badge">共享</string>
     <string name="device_rename">重命名</string>
     <string name="device_delete">删除设备</string>
     <string name="device_delete_confirm">删除「%1$s」？关联的订阅会一起删除。</string>
@@ -111,4 +112,18 @@
     <string name="copied">已复制</string>
     <string name="no_traffic_data">暂无流量数据</string>
     <string name="usage_load_failed">流量历史加载失败，点击重试</string>
+    <string name="device_share">分享</string>
+    <string name="device_leave_share">解除共享</string>
+    <string name="device_share_link_title">分享链接</string>
+    <string name="device_share_link_hint">24 小时内有效，只能领取一次。</string>
+    <string name="device_share_link_copy">复制链接</string>
+    <string name="device_share_leave_confirm">确定解除这台共享设备？</string>
+    <string name="device_share_section">设备共享</string>
+    <string name="device_share_email">邮箱</string>
+    <string name="device_share_pending">待领取</string>
+    <string name="device_share_more">更多</string>
+    <string name="device_share_empty">还没有人领取</string>
+    <string name="device_share_disable">停用</string>
+    <string name="device_share_enable">启用</string>
+    <string name="device_share_disabled">已停用</string>
 </resources>

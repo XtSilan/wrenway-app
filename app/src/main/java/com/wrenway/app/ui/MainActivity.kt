@@ -150,6 +150,23 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(Unit) {
                 authManager.unauthorizedEvents.collect { authenticated = false }
             }
+            val intentTick by intentState.collectAsStateWithLifecycle()
+            LaunchedEffect(intentTick, authenticated) {
+                if (!authenticated) return@LaunchedEffect
+                val data = intent?.data ?: return@LaunchedEffect
+                if (data.scheme == "wrenway" && data.host == "share") {
+                    val deviceId = data.pathSegments.firstOrNull().orEmpty()
+                    if (deviceId.isNotBlank()) {
+                        navigator.push(
+                            Route.DeviceDetail(
+                                deviceId = deviceId,
+                                deviceTitle = getString(R.string.page_devices),
+                            ),
+                        )
+                    }
+                    intent?.data = null
+                }
+            }
 
             CompositionLocalProvider(
                 LocalNavigator provides navigator,

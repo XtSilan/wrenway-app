@@ -3,6 +3,7 @@ package com.wrenway.core.data
 import com.wrenway.core.auth.AuthManager
 import com.wrenway.core.model.AppRelease
 import com.wrenway.core.model.Device
+import com.wrenway.core.model.DeviceShare
 import com.wrenway.core.model.DeviceStatus
 import com.wrenway.core.model.Subscription
 import com.wrenway.core.model.SubscriptionStatus
@@ -15,6 +16,7 @@ import com.wrenway.core.network.ApiException
 import com.wrenway.core.network.AppReleaseDto
 import com.wrenway.core.network.CreateSubscriptionRequest
 import com.wrenway.core.network.DeviceDto
+import com.wrenway.core.network.DeviceShareDto
 import com.wrenway.core.network.PairingClaimRequest
 import com.wrenway.core.network.PairingSessionDto
 import com.wrenway.core.network.QrApproveRequest
@@ -70,6 +72,19 @@ class WrenwayRepository(
         api.deleteDevice(id)
         cachedDevices = cachedDevices.filterNot { it.id == id }
         cachedSubscriptions = cachedSubscriptions.filterNot { it.deviceId == id }
+    }
+
+    suspend fun deviceShares(deviceId: String): List<DeviceShare> =
+        api.deviceShares(deviceId).shares.map { it.toDeviceShare() }
+
+    suspend fun createDeviceShare(deviceId: String): DeviceShare =
+        api.createDeviceShare(deviceId).share.toDeviceShare()
+
+    suspend fun updateDeviceShare(id: String, status: String): DeviceShare =
+        api.updateDeviceShare(id, status).share.toDeviceShare()
+
+    suspend fun deleteDeviceShare(id: String) {
+        api.deleteDeviceShare(id)
     }
 
     suspend fun requestAgentUpdate(deviceId: String) {
@@ -239,8 +254,27 @@ private fun DeviceDto.toDevice(): Device {
         distro = distro.orEmpty(),
         distroLike = distroLike.orEmpty(),
         distroVersion = distroVersion.orEmpty(),
+        shared = shared,
+        shareId = shareId.orEmpty(),
+        shareStatus = shareStatus.orEmpty(),
+        ownerName = ownerName.orEmpty(),
+        ownerEmail = ownerEmail.orEmpty(),
     )
 }
+
+private fun DeviceShareDto.toDeviceShare(): DeviceShare = DeviceShare(
+    id = id,
+    deviceId = deviceId,
+    deviceName = deviceName.orEmpty(),
+    recipientName = recipientName.orEmpty(),
+    recipientEmail = recipientEmail.orEmpty(),
+    status = status,
+    expiresAt = expiresAt,
+    claimedAt = claimedAt,
+    createdAt = createdAt,
+    usedBytes = usedBytes,
+    url = url.orEmpty(),
+)
 
 private fun SubscriptionDto.toSubscription(): Subscription {
     val usage = TrafficUsage(

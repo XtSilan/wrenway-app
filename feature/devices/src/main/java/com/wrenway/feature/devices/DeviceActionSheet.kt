@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete as MaterialDelete
 import androidx.compose.material.icons.rounded.Edit as MaterialEdit
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -29,6 +30,7 @@ import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.icon.extended.Edit
+import top.yukonga.miuix.kmp.icon.extended.Share
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.window.WindowBottomSheet
@@ -39,6 +41,7 @@ fun DeviceActionSheet(
     device: Device,
     onDismiss: () -> Unit,
     onRename: () -> Unit,
+    onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
     when (LocalUiMode.current) {
@@ -48,20 +51,36 @@ fun DeviceActionSheet(
                 onDismissRequest = onDismiss,
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                    if (!device.shared) {
+                        ArrowPreference(
+                            title = stringResource(R.string.device_rename),
+                            startAction = {
+                                MiuixIcon(
+                                    imageVector = MiuixIcons.Edit,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 12.dp),
+                                    tint = colorScheme.onSurface,
+                                )
+                            },
+                            onClick = onRename,
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.device_share),
+                            startAction = {
+                                MiuixIcon(
+                                    imageVector = MiuixIcons.Share,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 12.dp),
+                                    tint = colorScheme.onSurface,
+                                )
+                            },
+                            onClick = onShare,
+                        )
+                    }
                     ArrowPreference(
-                        title = stringResource(R.string.device_rename),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = MiuixIcons.Edit,
-                                contentDescription = null,
-                                modifier = Modifier.padding(end = 12.dp),
-                                tint = colorScheme.onSurface,
-                            )
-                        },
-                        onClick = onRename,
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.device_delete),
+                        title = stringResource(
+                            if (device.shared) R.string.device_leave_share else R.string.device_delete,
+                        ),
                         titleColor = top.yukonga.miuix.kmp.basic.BasicComponentDefaults.titleColor(
                             color = colorScheme.error,
                         ),
@@ -83,15 +102,26 @@ fun DeviceActionSheet(
             val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
             ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
                 Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.device_rename)) },
-                        leadingContent = { Icon(Icons.Rounded.MaterialEdit, contentDescription = null) },
-                        modifier = Modifier.clickable(onClick = onRename),
-                    )
+                    if (!device.shared) {
+                        ListItem(
+                            headlineContent = { Text(stringResource(R.string.device_rename)) },
+                            leadingContent = { Icon(Icons.Rounded.MaterialEdit, contentDescription = null) },
+                            modifier = Modifier.clickable(onClick = onRename),
+                        )
+                        ListItem(
+                            headlineContent = { Text(stringResource(R.string.device_share)) },
+                            leadingContent = {
+                                Icon(Icons.Rounded.Share, contentDescription = null)
+                            },
+                            modifier = Modifier.clickable(onClick = onShare),
+                        )
+                    }
                     ListItem(
                         headlineContent = {
                             Text(
-                                stringResource(R.string.device_delete),
+                                stringResource(
+                                    if (device.shared) R.string.device_leave_share else R.string.device_delete,
+                                ),
                                 color = MaterialTheme.colorScheme.error,
                             )
                         },

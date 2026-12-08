@@ -194,6 +194,35 @@ data class DeviceDto(
     @SerialName("subscription_available") val subscriptionAvailable: Boolean = false,
     @SerialName("subscription_error") val subscriptionError: String? = null,
     @SerialName("subscription_url") val subscriptionUrl: String? = null,
+    val shared: Boolean = false,
+    @SerialName("share_id") val shareId: String? = null,
+    @SerialName("share_status") val shareStatus: String? = null,
+    @SerialName("owner_name") val ownerName: String? = null,
+    @SerialName("owner_email") val ownerEmail: String? = null,
+)
+
+@Serializable
+data class DeviceSharesResponse(val shares: List<DeviceShareDto> = emptyList())
+
+@Serializable
+data class DeviceShareResponse(val share: DeviceShareDto)
+
+@Serializable
+data class UpdateShareStatusRequest(val status: String)
+
+@Serializable
+data class DeviceShareDto(
+    val id: String,
+    @SerialName("device_id") val deviceId: String = "",
+    @SerialName("device_name") val deviceName: String? = null,
+    @SerialName("recipient_name") val recipientName: String? = null,
+    @SerialName("recipient_email") val recipientEmail: String? = null,
+    val status: String = "pending",
+    @SerialName("expires_at") val expiresAt: String = "",
+    @SerialName("claimed_at") val claimedAt: String? = null,
+    @SerialName("created_at") val createdAt: String = "",
+    @SerialName("used_bytes") val usedBytes: Long = 0,
+    val url: String? = null,
 )
 
 @Serializable

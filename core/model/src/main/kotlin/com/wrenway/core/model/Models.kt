@@ -24,7 +24,30 @@ data class Device(
     val distro: String = "",
     val distroLike: String = "",
     val distroVersion: String = "",
+    val shared: Boolean = false,
+    val shareId: String = "",
+    val shareStatus: String = "",
+    val ownerName: String = "",
+    val ownerEmail: String = "",
 )
+
+data class DeviceShare(
+    val id: String,
+    val deviceId: String,
+    val deviceName: String = "",
+    val recipientName: String = "",
+    val recipientEmail: String = "",
+    val status: String = "pending",
+    val expiresAt: String = "",
+    val claimedAt: String? = null,
+    val createdAt: String = "",
+    val usedBytes: Long = 0,
+    val url: String = "",
+) {
+    val isPending: Boolean get() = status == "pending"
+    val isActive: Boolean get() = status == "active"
+    val isDisabled: Boolean get() = status == "disabled"
+}
 
 data class TransportLease(
     val effectiveTransport: String = "",

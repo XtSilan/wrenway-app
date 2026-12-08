@@ -111,4 +111,19 @@
     <string name="copied">복사됨</string>
     <string name="no_traffic_data">트래픽 데이터 없음</string>
     <string name="usage_load_failed">트래픽 기록을 사용할 수 없습니다. 탭하여 다시 시도하세요.</string>
+    <string name="device_shared_badge">공유</string>
+    <string name="device_share">공유</string>
+    <string name="device_leave_share">공유 해제</string>
+    <string name="device_share_link_title">공유 링크</string>
+    <string name="device_share_link_hint">24시간 동안 유효하며 한 번만 받을 수 있습니다.</string>
+    <string name="device_share_link_copy">링크 복사</string>
+    <string name="device_share_leave_confirm">이 공유 기기를 해제할까요?</string>
+    <string name="device_share_section">기기 공유</string>
+    <string name="device_share_email">이메일</string>
+    <string name="device_share_pending">받기 대기</string>
+    <string name="device_share_more">더 보기</string>
+    <string name="device_share_empty">아직 받은 사람이 없습니다</string>
+    <string name="device_share_disable">비활성화</string>
+    <string name="device_share_enable">활성화</string>
+    <string name="device_share_disabled">비활성화됨</string>
 </resources>

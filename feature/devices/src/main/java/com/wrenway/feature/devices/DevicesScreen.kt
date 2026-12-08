@@ -38,7 +38,11 @@ fun DevicePager(
     val renameDevice = state.devices.firstOrNull { it.id == renameDeviceId }
     val deleteDevice = state.devices.firstOrNull { it.id == deleteDeviceId }
 
-    val deleteTitle = stringResource(R.string.device_delete)
+    val deleteTitle = if (deleteDevice?.shared == true) {
+        stringResource(R.string.device_leave_share)
+    } else {
+        stringResource(R.string.device_delete)
+    }
     val cancelLabel = stringResource(R.string.cancel)
     val deleteLabel = stringResource(R.string.delete)
     val deleteDialog = rememberConfirmDialog(
@@ -49,10 +53,14 @@ fun DevicePager(
         onDismiss = { deleteDeviceId = null },
     )
     val deleteContent = deleteDevice?.let {
-        stringResource(
-            R.string.device_delete_confirm,
-            it.agentName.ifBlank { it.name },
-        )
+        if (it.shared) {
+            stringResource(R.string.device_share_leave_confirm)
+        } else {
+            stringResource(
+                R.string.device_delete_confirm,
+                it.agentName.ifBlank { it.name },
+            )
+        }
     }
     LaunchedEffect(deleteDevice) {
         if (deleteContent != null) {
@@ -111,10 +119,21 @@ fun DevicePager(
                 menuDeviceId = null
                 renameDeviceId = device.id
             },
+            onShare = {
+                menuDeviceId = null
+                viewModel.createShare(device.id)
+            },
             onDelete = {
                 menuDeviceId = null
                 deleteDeviceId = device.id
             },
+        )
+    }
+
+    state.createdShare?.let { share ->
+        DeviceShareLinkSheet(
+            share = share,
+            onDismiss = viewModel::dismissCreatedShare,
         )
     }
 

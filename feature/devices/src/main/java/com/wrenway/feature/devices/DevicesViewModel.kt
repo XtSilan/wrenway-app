@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wrenway.core.data.WrenwayGraph
 import com.wrenway.core.model.Device
+import com.wrenway.core.model.DeviceShare
 import com.wrenway.core.model.Subscription
 import com.wrenway.core.model.TrafficHistory
 import kotlinx.coroutines.CancellationException
@@ -45,6 +46,9 @@ data class DevicesUiState(
     val pendingDeletion: Subscription? = null,
     val createdSubscription: Subscription? = null,
     val traffic: Map<String, DeviceTrafficState> = emptyMap(),
+    val shares: Map<String, List<DeviceShare>> = emptyMap(),
+    val sharesLoading: Set<String> = emptySet(),
+    val createdShare: DeviceShare? = null,
 )
 
 private const val DELETE_UNDO_MILLIS = 4_000L
@@ -110,6 +114,100 @@ class DevicesViewModel : ViewModel() {
                         error = error.message ?: "刷新失败",
                     )
                 }
+            }
+        }
+    }
+
+    fun ensureShares(deviceId: String) {
+        if (_uiState.value.shares.containsKey(deviceId)) return
+        loadShares(deviceId)
+    }
+
+    fun loadShares(deviceId: String) {
+        if (deviceId in _uiState.value.sharesLoading) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(sharesLoading = it.sharesLoading + deviceId) }
+            try {
+                val shares = repository.deviceShares(deviceId)
+                _uiState.update {
+                    it.copy(
+                        shares = it.shares + (deviceId to shares),
+                        sharesLoading = it.sharesLoading - deviceId,
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        sharesLoading = it.sharesLoading - deviceId,
+                        error = error.message ?: "加载分享失败",
+                    )
+                }
+            }
+        }
+    }
+
+    fun createShare(deviceId: String) {
+        viewModelScope.launch {
+            try {
+                val share = repository.createDeviceShare(deviceId)
+                _uiState.update {
+                    it.copy(
+                        createdShare = share,
+                        shares = it.shares + (deviceId to (it.shares[deviceId].orEmpty() + share)),
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _uiState.update { it.copy(error = error.message ?: "生成分享失败") }
+            }
+        }
+    }
+
+    fun dismissCreatedShare() {
+        _uiState.update { it.copy(createdShare = null) }
+    }
+
+    fun updateShareStatus(deviceId: String, shareId: String, status: String) {
+        viewModelScope.launch {
+            try {
+                val updated = repository.updateDeviceShare(shareId, status)
+                _uiState.update {
+                    it.copy(
+                        shares = it.shares + (
+                            deviceId to it.shares[deviceId].orEmpty().map { share ->
+                                if (share.id == updated.id) updated else share
+                            }
+                            ),
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _uiState.update { it.copy(error = error.message ?: "更新分享失败") }
+            }
+        }
+    }
+
+    fun deleteShare(deviceId: String, shareId: String) {
+        viewModelScope.launch {
+            try {
+                repository.deleteDeviceShare(shareId)
+                _uiState.update {
+                    it.copy(
+                        shares = it.shares + (
+                            deviceId to it.shares[deviceId].orEmpty().filterNot { share ->
+                                share.id == shareId
+                            }
+                            ),
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _uiState.update { it.copy(error = error.message ?: "删除分享失败") }
             }
         }
     }

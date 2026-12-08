@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -265,6 +266,13 @@ private fun LazyGridItemScope.DeviceCardMiuix(
                 bitmap = icon,
                 modifier = Modifier.align(Alignment.TopStart),
             )
+            if (device.shared) {
+                SharedRibbon(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 26.dp, y = (-12).dp),
+                )
+            }
             Column(modifier = Modifier.align(Alignment.BottomStart)) {
                 Text(
                     text = devicePrimaryName(device),

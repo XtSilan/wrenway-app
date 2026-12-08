@@ -111,4 +111,19 @@
     <string name="copied">已複製</string>
     <string name="no_traffic_data">暫無流量資料</string>
     <string name="usage_load_failed">流量記錄無法載入，點擊重試。</string>
+    <string name="device_shared_badge">共享</string>
+    <string name="device_share">分享</string>
+    <string name="device_leave_share">解除共享</string>
+    <string name="device_share_link_title">分享連結</string>
+    <string name="device_share_link_hint">24 小時內有效，僅可領取一次。</string>
+    <string name="device_share_link_copy">複製連結</string>
+    <string name="device_share_leave_confirm">確定解除這台共享裝置？</string>
+    <string name="device_share_section">裝置共享</string>
+    <string name="device_share_email">電子郵件</string>
+    <string name="device_share_pending">待領取</string>
+    <string name="device_share_more">更多</string>
+    <string name="device_share_empty">尚未有人領取</string>
+    <string name="device_share_disable">停用</string>
+    <string name="device_share_enable">啟用</string>
+    <string name="device_share_disabled">已停用</string>
 </resources>

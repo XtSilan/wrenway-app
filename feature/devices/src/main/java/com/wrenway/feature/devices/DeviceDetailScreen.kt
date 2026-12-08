@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wrenway.core.designsystem.LocalUiMode
 import com.wrenway.core.designsystem.UiMode
 import com.wrenway.core.designsystem.component.dialog.rememberConfirmDialog
+import com.wrenway.core.model.DeviceShare
 import com.wrenway.core.model.Subscription
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -75,16 +76,63 @@ fun DeviceDetailScreen(
         viewModel.ensureLoaded()
     }
 
-    LaunchedEffect(deviceId) {
-        viewModel.ensureTraffic(deviceId)
+    val device = state.devices.firstOrNull { it.id == deviceId }
+
+    LaunchedEffect(deviceId, device?.shared) {
+        // Traffic and share management are owner-only endpoints; a shared
+        // device would answer 404 and surface a spurious refresh error.
+        if (device != null && !device.shared) {
+            viewModel.ensureTraffic(deviceId)
+            viewModel.ensureShares(deviceId)
+            while (true) {
+                delay(60_000)
+                // Refresh shares so an expired pending link disappears and
+                // traffic stays current while the detail page is open.
+                viewModel.loadShares(deviceId)
+            }
+        }
     }
 
-    val device = state.devices.firstOrNull { it.id == deviceId }
+    LaunchedEffect(deviceId, device?.id) {
+        if (device == null && state.loadedOnce && !state.refreshing) {
+            viewModel.refresh()
+        }
+    }
     val subscriptions = state.subscriptions.filter { it.deviceId == deviceId }
     val traffic = state.traffic[deviceId] ?: DeviceTrafficState()
     val refreshAll = {
         viewModel.refresh()
-        viewModel.retryTraffic(deviceId)
+        if (device?.shared != true) {
+            viewModel.retryTraffic(deviceId)
+        }
+    }
+    var selectedShare by remember { mutableStateOf<DeviceShare?>(null) }
+    var showAllShares by remember { mutableStateOf(false) }
+    if (showAllShares) {
+        DeviceSharesPage(
+            shares = state.shares[deviceId].orEmpty(),
+            onBack = { showAllShares = false },
+            onOpenShare = { selectedShare = it },
+            onCreateShare = { viewModel.createShare(deviceId) },
+        )
+        selectedShare?.let { share ->
+            DeviceShareDetailSheet(
+                share = share,
+                onDismiss = { selectedShare = null },
+                onDelete = {
+                    viewModel.deleteShare(deviceId, share.id)
+                    selectedShare = null
+                },
+                onToggleStatus = { status ->
+                    viewModel.updateShareStatus(deviceId, share.id, status)
+                    selectedShare = null
+                },
+            )
+        }
+        state.createdShare?.let { share ->
+            DeviceShareLinkSheet(share = share, onDismiss = viewModel::dismissCreatedShare)
+        }
+        return
     }
     var showNewSubscription by remember { mutableStateOf(false) }
     var editingSubscription by remember { mutableStateOf<Subscription?>(null) }
@@ -157,15 +205,17 @@ fun DeviceDetailScreen(
                             }
                         },
                         actions = {
-                            IconButton(
-                                onClick = { showNewSubscription = true },
-                                enabled = device != null,
-                            ) {
-                                MiuixIcon(
-                                    imageVector = MiuixIcons.Add,
-                                    contentDescription = addLabel,
-                                    tint = colorScheme.onBackground,
-                                )
+                            if (device?.shared != true) {
+                                IconButton(
+                                    onClick = { showNewSubscription = true },
+                                    enabled = device != null,
+                                ) {
+                                    MiuixIcon(
+                                        imageVector = MiuixIcons.Add,
+                                        contentDescription = addLabel,
+                                        tint = colorScheme.onBackground,
+                                    )
+                                }
                             }
                         },
                     )
@@ -193,6 +243,11 @@ fun DeviceDetailScreen(
                                 traffic = traffic,
                                 onRangeChange = { viewModel.selectTrafficRange(deviceId, it) },
                                 onRetryTraffic = { viewModel.retryTraffic(deviceId) },
+                                shares = state.shares[deviceId].orEmpty(),
+                                sharesLoading = deviceId in state.sharesLoading,
+                                onCreateShare = { viewModel.createShare(deviceId) },
+                                onOpenShare = { selectedShare = it },
+                                onShowAllShares = { showAllShares = true },
                                 onOpenSubscription = { detailSubscription = it },
                                 onEditSubscription = { editingSubscription = it },
                                 onResetSubscription = { subscription ->
@@ -256,11 +311,13 @@ fun DeviceDetailScreen(
                             }
                         },
                         actions = {
-                            IconButton(
-                                onClick = { showNewSubscription = true },
-                                enabled = device != null,
-                            ) {
-                                Icon(Icons.Rounded.Add, contentDescription = addLabel)
+                            if (device?.shared != true) {
+                                IconButton(
+                                    onClick = { showNewSubscription = true },
+                                    enabled = device != null,
+                                ) {
+                                    Icon(Icons.Rounded.Add, contentDescription = addLabel)
+                                }
                             }
                         },
                         windowInsets = WindowInsets.safeDrawing.only(
@@ -289,6 +346,11 @@ fun DeviceDetailScreen(
                                 traffic = traffic,
                                 onRangeChange = { viewModel.selectTrafficRange(deviceId, it) },
                                 onRetryTraffic = { viewModel.retryTraffic(deviceId) },
+                                shares = state.shares[deviceId].orEmpty(),
+                                sharesLoading = deviceId in state.sharesLoading,
+                                onCreateShare = { viewModel.createShare(deviceId) },
+                                onOpenShare = { selectedShare = it },
+                                onShowAllShares = { showAllShares = true },
                                 onOpenSubscription = { detailSubscription = it },
                                 onEditSubscription = { editingSubscription = it },
                                 onResetSubscription = { subscription ->
@@ -374,6 +436,25 @@ fun DeviceDetailScreen(
             subscription = subscription,
             onDismiss = { detailSubscription = null },
         )
+    }
+
+    selectedShare?.let { share ->
+        DeviceShareDetailSheet(
+            share = share,
+            onDismiss = { selectedShare = null },
+            onDelete = {
+                viewModel.deleteShare(deviceId, share.id)
+                selectedShare = null
+            },
+            onToggleStatus = { status ->
+                viewModel.updateShareStatus(deviceId, share.id, status)
+                selectedShare = null
+            },
+        )
+    }
+
+    state.createdShare?.let { share ->
+        DeviceShareLinkSheet(share = share, onDismiss = viewModel::dismissCreatedShare)
     }
 }
 

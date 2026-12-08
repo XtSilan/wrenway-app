@@ -111,4 +111,19 @@
     <string name="copied">Copiato</string>
     <string name="no_traffic_data">Nessun dato di traffico</string>
     <string name="usage_load_failed">Cronologia traffico non disponibile. Tocca per riprovare.</string>
+    <string name="device_shared_badge">Condiviso</string>
+    <string name="device_share">Condividi</string>
+    <string name="device_leave_share">Esci dalla condivisione</string>
+    <string name="device_share_link_title">Link di condivisione</string>
+    <string name="device_share_link_hint">Valido 24 ore, riscattabile una volta.</string>
+    <string name="device_share_link_copy">Copia link</string>
+    <string name="device_share_leave_confirm">Uscire da questo dispositivo condiviso?</string>
+    <string name="device_share_section">Condivisione</string>
+    <string name="device_share_email">Email</string>
+    <string name="device_share_pending">In attesa</string>
+    <string name="device_share_more">Altro</string>
+    <string name="device_share_empty">Nessuno lo ha ancora riscattato</string>
+    <string name="device_share_disable">Disattiva</string>
+    <string name="device_share_enable">Attiva</string>
+    <string name="device_share_disabled">Disattivato</string>
 </resources>

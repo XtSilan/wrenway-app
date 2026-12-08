@@ -111,4 +111,19 @@
     <string name="copied">Kopiert</string>
     <string name="no_traffic_data">Keine Datenverkehrsdaten</string>
     <string name="usage_load_failed">Verlaufsdaten nicht verfügbar. Zum erneuten Versuchen tippen.</string>
+    <string name="device_shared_badge">Geteilt</string>
+    <string name="device_share">Teilen</string>
+    <string name="device_leave_share">Freigabe verlassen</string>
+    <string name="device_share_link_title">Freigabelink</string>
+    <string name="device_share_link_hint">24 Stunden gültig, nur einmal einlösbar.</string>
+    <string name="device_share_link_copy">Link kopieren</string>
+    <string name="device_share_leave_confirm">Diese Freigabe verlassen?</string>
+    <string name="device_share_section">Gerätefreigabe</string>
+    <string name="device_share_email">E-Mail</string>
+    <string name="device_share_pending">Ausstehend</string>
+    <string name="device_share_more">Mehr</string>
+    <string name="device_share_empty">Noch niemand hat übernommen</string>
+    <string name="device_share_disable">Deaktivieren</string>
+    <string name="device_share_enable">Aktivieren</string>
+    <string name="device_share_disabled">Deaktiviert</string>
 </resources>

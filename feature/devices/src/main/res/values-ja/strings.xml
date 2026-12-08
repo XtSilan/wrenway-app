@@ -111,4 +111,19 @@
     <string name="copied">コピーしました</string>
     <string name="no_traffic_data">トラフィックデータがありません</string>
     <string name="usage_load_failed">トラフィック履歴を取得できません。タップして再試行。</string>
+    <string name="device_shared_badge">共有</string>
+    <string name="device_share">共有</string>
+    <string name="device_leave_share">共有を解除</string>
+    <string name="device_share_link_title">共有リンク</string>
+    <string name="device_share_link_hint">24 時間有効、1 回のみ受け取り可能。</string>
+    <string name="device_share_link_copy">リンクをコピー</string>
+    <string name="device_share_leave_confirm">この共有デバイスを解除しますか？</string>
+    <string name="device_share_section">デバイス共有</string>
+    <string name="device_share_email">メール</string>
+    <string name="device_share_pending">受け取り待ち</string>
+    <string name="device_share_more">もっと見る</string>
+    <string name="device_share_empty">まだ受け取られていません</string>
+    <string name="device_share_disable">無効化</string>
+    <string name="device_share_enable">有効化</string>
+    <string name="device_share_disabled">無効</string>
 </resources>

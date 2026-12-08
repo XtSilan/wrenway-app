@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,11 +37,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wrenway.core.designsystem.component.miuix.DropdownItem
 import com.wrenway.core.designsystem.theme.isInDarkTheme
 import com.wrenway.core.model.Device
+import com.wrenway.core.model.DeviceShare
 import com.wrenway.core.model.Subscription
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -94,6 +97,11 @@ fun DeviceDetailBodyMiuix(
     onEditSubscription: (Subscription) -> Unit,
     onResetSubscription: (Subscription) -> Unit,
     onDeleteSubscription: (Subscription) -> Unit,
+    shares: List<DeviceShare>,
+    sharesLoading: Boolean,
+    onCreateShare: () -> Unit,
+    onOpenShare: (DeviceShare) -> Unit,
+    onShowAllShares: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -103,9 +111,20 @@ fun DeviceDetailBodyMiuix(
     ) {
         Spacer(Modifier.height(12.dp))
         DeviceOverviewCardMiuix(device)
+        if (!device.shared && (shares.isNotEmpty() || sharesLoading)) {
+            Spacer(Modifier.height(18.dp))
+            DeviceShareSectionMiuix(
+                shares = shares,
+                loading = sharesLoading,
+                onCreate = onCreateShare,
+                onOpen = onOpenShare,
+                onShowAll = onShowAllShares,
+            )
+        }
         Spacer(Modifier.height(18.dp))
         SubscriptionSectionMiuix(
             subscriptions = subscriptions,
+            allowManage = !device.shared,
             onOpenSubscription = onOpenSubscription,
             onEditSubscription = onEditSubscription,
             onResetSubscription = onResetSubscription,
@@ -448,9 +467,177 @@ private fun UsageStatMiuix(
     }
 }
 
+private sealed interface ShareCell {
+    data class Person(val share: DeviceShare) : ShareCell
+    data object Plus : ShareCell
+    data object More : ShareCell
+}
+
+@Composable
+private fun DeviceShareSectionMiuix(
+    shares: List<DeviceShare>,
+    loading: Boolean,
+    onCreate: () -> Unit,
+    onOpen: (DeviceShare) -> Unit,
+    onShowAll: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.device_share_section),
+                    modifier = Modifier.weight(1f),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurface,
+                )
+                if (loading) {
+                    InfiniteProgressIndicator(modifier = Modifier.size(16.dp))
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            if (shares.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.device_share_empty),
+                    fontSize = 12.sp,
+                    color = colorScheme.onSurfaceVariantSummary,
+                )
+            } else {
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val cellWidth = 52.dp
+                    val gap = 10.dp
+                    val columns = ((maxWidth + gap) / (cellWidth + gap)).toInt().coerceAtLeast(3)
+                    val capacity = columns * 2
+                    val cells: List<ShareCell> = if (shares.size + 1 <= capacity) {
+                        shares.map { ShareCell.Person(it) } + ShareCell.Plus
+                    } else {
+                        shares.take(capacity - 1).map { ShareCell.Person(it) } + ShareCell.More
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                        cells.chunked(columns).forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                                row.forEach { item ->
+                                    ShareCellView(
+                                        item = item,
+                                        width = cellWidth,
+                                        onOpen = onOpen,
+                                        onCreate = onCreate,
+                                        onShowAll = onShowAll,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShareCellView(
+    item: ShareCell,
+    width: Dp,
+    onOpen: (DeviceShare) -> Unit,
+    onCreate: () -> Unit,
+    onShowAll: () -> Unit,
+) {
+    when (item) {
+        is ShareCell.Person -> {
+            val share = item.share
+            val pending = share.isPending
+            val label = when {
+                pending -> stringResource(R.string.device_share_pending)
+                share.isDisabled -> stringResource(R.string.device_share_disabled)
+                else -> share.recipientName.ifBlank { share.recipientEmail.substringBefore('@') }
+                    .ifBlank { stringResource(R.string.device_share_pending) }
+            }
+            Column(
+                modifier = Modifier.width(width).clickable { onOpen(share) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(
+                            if (pending) colorScheme.primary.copy(alpha = 0.12f)
+                            else colorScheme.surfaceContainer,
+                            CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MiuixShareText(
+                        text = if (pending) "…" else label.take(1).uppercase(),
+                        color = if (pending) colorScheme.primary else colorScheme.onSurface,
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = label,
+                    fontSize = 9.sp,
+                    color = colorScheme.onSurfaceVariantSummary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        ShareCell.Plus -> ShareActionTile(
+            symbol = "+",
+            label = stringResource(R.string.device_share_link_title),
+            width = width,
+            onClick = onCreate,
+        )
+
+        ShareCell.More -> ShareActionTile(
+            symbol = "···",
+            label = stringResource(R.string.device_share_more),
+            width = width,
+            onClick = onShowAll,
+        )
+    }
+}
+
+@Composable
+private fun ShareActionTile(symbol: String, label: String, width: Dp, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier.width(width).clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .background(colorScheme.surfaceContainer, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            MiuixShareText(text = symbol, color = colorScheme.onSurfaceVariantSummary)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = label,
+            fontSize = 9.sp,
+            color = colorScheme.onSurfaceVariantSummary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun MiuixShareText(text: String, color: androidx.compose.ui.graphics.Color) {
+    Text(
+        text = text,
+        fontSize = 15.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = color,
+        maxLines = 1,
+    )
+}
+
 @Composable
 private fun SubscriptionSectionMiuix(
     subscriptions: List<Subscription>,
+    allowManage: Boolean,
     onOpenSubscription: (Subscription) -> Unit,
     onEditSubscription: (Subscription) -> Unit,
     onResetSubscription: (Subscription) -> Unit,
@@ -498,6 +685,7 @@ private fun SubscriptionSectionMiuix(
         subscriptions.forEach { subscription ->
             SubscriptionCardMiuix(
                 subscription = subscription,
+                allowManage = allowManage,
                 onClick = { onOpenSubscription(subscription) },
                 onEdit = { onEditSubscription(subscription) },
                 onReset = { onResetSubscription(subscription) },
@@ -511,6 +699,7 @@ private fun SubscriptionSectionMiuix(
 @Composable
 private fun SubscriptionCardMiuix(
     subscription: Subscription,
+    allowManage: Boolean,
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onReset: () -> Unit,
@@ -609,7 +798,7 @@ private fun SubscriptionCardMiuix(
                 }
             }
             Spacer(Modifier.width(4.dp))
-            Box {
+            if (allowManage) Box {
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,

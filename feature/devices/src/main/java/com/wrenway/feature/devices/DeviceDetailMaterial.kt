@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wrenway.core.designsystem.theme.isInDarkTheme
 import com.wrenway.core.model.Device
+import com.wrenway.core.model.DeviceShare
 import com.wrenway.core.model.Subscription
 
 @Composable
@@ -91,6 +93,11 @@ fun DeviceDetailBodyMaterial(
     onEditSubscription: (Subscription) -> Unit,
     onResetSubscription: (Subscription) -> Unit,
     onDeleteSubscription: (Subscription) -> Unit,
+    shares: List<DeviceShare>,
+    sharesLoading: Boolean,
+    onCreateShare: () -> Unit,
+    onOpenShare: (DeviceShare) -> Unit,
+    onShowAllShares: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -100,6 +107,16 @@ fun DeviceDetailBodyMaterial(
     ) {
         Spacer(Modifier.height(12.dp))
         DeviceOverviewCardMaterial(device)
+        if (!device.shared && (shares.isNotEmpty() || sharesLoading)) {
+            Spacer(Modifier.height(18.dp))
+            DeviceShareSectionMaterial(
+                shares = shares,
+                loading = sharesLoading,
+                onCreate = onCreateShare,
+                onOpen = onOpenShare,
+                onShowAll = onShowAllShares,
+            )
+        }
         Spacer(Modifier.height(18.dp))
         SubscriptionSectionMaterial(
             subscriptions = subscriptions,
@@ -109,6 +126,181 @@ fun DeviceDetailBodyMaterial(
             onDeleteSubscription = onDeleteSubscription,
         )
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+private sealed interface ShareCellMaterial {
+    data class Person(val share: DeviceShare) : ShareCellMaterial
+    data object Plus : ShareCellMaterial
+    data object More : ShareCellMaterial
+}
+
+@Composable
+private fun DeviceShareSectionMaterial(
+    shares: List<DeviceShare>,
+    loading: Boolean,
+    onCreate: () -> Unit,
+    onOpen: (DeviceShare) -> Unit,
+    onShowAll: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.device_share_section),
+                    modifier = Modifier.weight(1f),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (loading) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            if (shares.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.device_share_empty),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val cellWidth = 52.dp
+                    val gap = 10.dp
+                    val columns = ((maxWidth + gap) / (cellWidth + gap)).toInt().coerceAtLeast(3)
+                    val capacity = columns * 2
+                    val cells: List<ShareCellMaterial> = if (shares.size + 1 <= capacity) {
+                        shares.map { ShareCellMaterial.Person(it) } + ShareCellMaterial.Plus
+                    } else {
+                        shares.take(capacity - 1).map { ShareCellMaterial.Person(it) } +
+                            ShareCellMaterial.More
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                        cells.chunked(columns).forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                                row.forEach { item ->
+                                    ShareCellMaterialView(
+                                        item = item,
+                                        width = cellWidth,
+                                        onOpen = onOpen,
+                                        onCreate = onCreate,
+                                        onShowAll = onShowAll,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShareCellMaterialView(
+    item: ShareCellMaterial,
+    width: androidx.compose.ui.unit.Dp,
+    onOpen: (DeviceShare) -> Unit,
+    onCreate: () -> Unit,
+    onShowAll: () -> Unit,
+) {
+    when (item) {
+        is ShareCellMaterial.Person -> {
+            val share = item.share
+            val pending = share.isPending
+            val label = when {
+                pending -> stringResource(R.string.device_share_pending)
+                share.isDisabled -> stringResource(R.string.device_share_disabled)
+                else -> share.recipientName.ifBlank { share.recipientEmail.substringBefore('@') }
+                    .ifBlank { stringResource(R.string.device_share_pending) }
+            }
+            Column(
+                modifier = Modifier.width(width).clickable { onOpen(share) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(
+                            if (pending) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                            else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = if (pending) "…" else label.take(1).uppercase(),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (pending) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = label,
+                    fontSize = 9.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        ShareCellMaterial.Plus -> ShareActionTileMaterial(
+            symbol = "+",
+            label = stringResource(R.string.device_share_link_title),
+            width = width,
+            onClick = onCreate,
+        )
+
+        ShareCellMaterial.More -> ShareActionTileMaterial(
+            symbol = "···",
+            label = stringResource(R.string.device_share_more),
+            width = width,
+            onClick = onShowAll,
+        )
+    }
+}
+
+@Composable
+private fun ShareActionTileMaterial(
+    symbol: String,
+    label: String,
+    width: androidx.compose.ui.unit.Dp,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.width(width).clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = symbol,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = label,
+            fontSize = 9.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

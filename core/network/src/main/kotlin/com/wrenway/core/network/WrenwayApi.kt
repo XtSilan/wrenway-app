@@ -129,6 +129,29 @@ class WrenwayApi internal constructor(
     suspend fun subscriptions(deviceId: String): SubscriptionsResponse =
         decode(execute("GET", "api/v1/devices/$deviceId/subscriptions"))
 
+    suspend fun deviceShares(deviceId: String): DeviceSharesResponse =
+        decode(execute("GET", "api/v1/devices/$deviceId/shares"))
+
+    suspend fun createDeviceShare(deviceId: String): DeviceShareResponse =
+        decode(execute("POST", "api/v1/devices/$deviceId/shares", "{}"))
+
+    suspend fun updateDeviceShare(id: String, status: String): DeviceShareResponse =
+        decode(
+            execute(
+                "PATCH",
+                "api/v1/shares/$id",
+                encode(UpdateShareStatusRequest(status)),
+            ),
+        )
+
+    suspend fun deleteDeviceShare(id: String) {
+        execute("DELETE", "api/v1/shares/$id")
+    }
+
+    suspend fun leaveDeviceShare(id: String) {
+        execute("POST", "api/v1/shares/$id/leave", "{}")
+    }
+
     suspend fun createSubscription(
         deviceId: String,
         request: CreateSubscriptionRequest,

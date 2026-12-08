@@ -111,4 +111,19 @@
     <string name="copied">Скопировано</string>
     <string name="no_traffic_data">Нет данных о трафике</string>
     <string name="usage_load_failed">История трафика недоступна. Нажмите для повтора.</string>
+    <string name="device_shared_badge">Общий</string>
+    <string name="device_share">Поделиться</string>
+    <string name="device_leave_share">Покинуть общий доступ</string>
+    <string name="device_share_link_title">Ссылка для доступа</string>
+    <string name="device_share_link_hint">Действует 24 часа, можно получить один раз.</string>
+    <string name="device_share_link_copy">Копировать ссылку</string>
+    <string name="device_share_leave_confirm">Выйти из общего доступа к устройству?</string>
+    <string name="device_share_section">Общий доступ</string>
+    <string name="device_share_email">Эл. почта</string>
+    <string name="device_share_pending">Ожидает</string>
+    <string name="device_share_more">Ещё</string>
+    <string name="device_share_empty">Пока никто не получил</string>
+    <string name="device_share_disable">Отключить</string>
+    <string name="device_share_enable">Включить</string>
+    <string name="device_share_disabled">Отключено</string>
 </resources>

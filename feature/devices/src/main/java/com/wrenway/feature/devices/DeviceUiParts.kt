@@ -6,7 +6,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.MaterialTheme
+import com.wrenway.core.designsystem.LocalUiMode
+import com.wrenway.core.designsystem.UiMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -68,6 +78,31 @@ fun DeviceIcon(bitmap: Bitmap?, tint: androidx.compose.ui.graphics.Color?, modif
 
 /** Light plate behind the black Linux penguin so it stays visible on dark cards. */
 val DeviceIconPlateLight = Color(0xFFF7F7F7)
+
+/** 45-degree corner ribbon shown on devices another account shared with the user. */
+@Composable
+fun SharedRibbon(modifier: Modifier = Modifier) {
+    val miuix = LocalUiMode.current == UiMode.Miuix
+    val background = if (miuix) MiuixTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
+    val foreground = if (miuix) MiuixTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimary
+    Box(
+        modifier = modifier
+            .size(width = 92.dp, height = 26.dp)
+            .rotate(45f)
+            .background(background, RoundedCornerShape(4.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(
+            text = stringResource(R.string.device_shared_badge),
+            style = TextStyle(
+                color = foreground,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            ),
+        )
+    }
+}
 
 @Composable
 fun DeviceCardIcon(device: Device, bitmap: Bitmap?, modifier: Modifier = Modifier) {
