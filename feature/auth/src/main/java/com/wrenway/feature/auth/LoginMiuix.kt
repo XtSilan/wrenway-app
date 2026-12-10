@@ -300,6 +300,9 @@ private fun RegisterFormMiuix(
     onSendCode: () -> Unit,
     onRegister: () -> Unit,
 ) {
+    var confirmPassword by remember { mutableStateOf("") }
+    var passwordMismatch by remember { mutableStateOf(false) }
+
     TextField(
         value = email,
         onValueChange = onEmailChange,
@@ -310,13 +313,35 @@ private fun RegisterFormMiuix(
     )
     TextField(
         value = password,
-        onValueChange = onPasswordChange,
+        onValueChange = {
+            onPasswordChange(it)
+            passwordMismatch = false
+        },
         modifier = Modifier.fillMaxWidth(),
         label = stringResource(R.string.login_password),
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
     )
+    TextField(
+        value = confirmPassword,
+        onValueChange = {
+            confirmPassword = it
+            passwordMismatch = false
+        },
+        modifier = Modifier.fillMaxWidth(),
+        label = stringResource(R.string.register_password_confirm),
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+    )
+    if (passwordMismatch) {
+        Text(
+            text = stringResource(R.string.register_password_mismatch),
+            fontSize = 12.sp,
+            color = colorScheme.error,
+        )
+    }
     if (registrationFields?.displayName == true) {
         TextField(
             value = displayName,
@@ -368,7 +393,14 @@ private fun RegisterFormMiuix(
         }
     }
     Button(
-        onClick = onRegister,
+        onClick = {
+            if (password.isEmpty() || confirmPassword.isEmpty() || password != confirmPassword) {
+                passwordMismatch = true
+            } else {
+                passwordMismatch = false
+                onRegister()
+            }
+        },
         modifier = Modifier.fillMaxWidth(),
         enabled = !state.loading,
         colors = ButtonDefaults.buttonColorsPrimary(),

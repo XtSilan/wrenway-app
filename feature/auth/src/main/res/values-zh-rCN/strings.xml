@@ -12,6 +12,8 @@
     <string name="register_phone">手机号（可选）</string>
     <string name="register_display_name">昵称（可选）</string>
     <string name="register_email_code">邮箱验证码</string>
+    <string name="register_password_confirm">确认密码</string>
+    <string name="register_password_mismatch">两次输入的密码不一致</string>
     <string name="register_button">注册并登录</string>
     <string name="forgot_subtitle">通过邮箱重置密码</string>
     <string name="forgot_code">验证码</string>

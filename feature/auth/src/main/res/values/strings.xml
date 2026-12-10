@@ -12,6 +12,8 @@
     <string name="register_phone">Phone (optional)</string>
     <string name="register_display_name">Display name (optional)</string>
     <string name="register_email_code">Email code</string>
+    <string name="register_password_confirm">Confirm password</string>
+    <string name="register_password_mismatch">Passwords do not match</string>
     <string name="register_button">Create and sign in</string>
     <string name="forgot_subtitle">Reset your password by email</string>
     <string name="forgot_code">Verification code</string>
