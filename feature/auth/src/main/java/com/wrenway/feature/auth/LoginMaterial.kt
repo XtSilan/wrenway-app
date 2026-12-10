@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,18 +51,17 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.foundation.clickable
 
 @Composable
 fun LoginMaterial(state: LoginUiState, actions: LoginActions) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
-    var displayName by remember { mutableStateOf("") }
     var emailCode by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
 
-    val registrationFields = state.runtime?.registrationFields
     val requireEmailVerify = state.runtime?.requireEmailVerify == true
 
     Surface(
@@ -132,23 +132,22 @@ fun LoginMaterial(state: LoginUiState, actions: LoginActions) {
 
                                 AuthMode.REGISTER -> RegisterFormMaterial(
                                     state = state,
-                                    registrationFields = registrationFields,
                                     requireEmailVerify = requireEmailVerify,
-                                    email = email,
-                                    onEmailChange = { email = it },
-                                    password = password,
-                                    onPasswordChange = { password = it },
                                     username = username,
                                     onUsernameChange = { username = it },
-                                    phone = phone,
-                                    onPhoneChange = { phone = it },
-                                    displayName = displayName,
-                                    onDisplayNameChange = { displayName = it },
+                                    email = email,
+                                    onEmailChange = { email = it },
                                     emailCode = emailCode,
                                     onEmailCodeChange = { emailCode = it },
                                     onSendCode = { actions.onSendCode(email, "register") },
-                                    onRegister = {
-                                        actions.onRegister(email, password, username, phone, displayName, emailCode)
+                                    onRefreshCodeStatus = actions.onRefreshCodeStatus,
+                                    onRegister = { registerEmail, registerPassword, registerUsername, registerCode ->
+                                        actions.onRegister(
+                                            registerEmail,
+                                            registerPassword,
+                                            registerUsername,
+                                            registerCode,
+                                        )
                                     },
                                 )
 
@@ -253,134 +252,197 @@ private fun LoginFormMaterial(
 @Composable
 private fun RegisterFormMaterial(
     state: LoginUiState,
-    registrationFields: com.wrenway.core.network.RegistrationFieldsDto?,
     requireEmailVerify: Boolean,
     email: String,
     onEmailChange: (String) -> Unit,
-    password: String,
-    onPasswordChange: (String) -> Unit,
     username: String,
     onUsernameChange: (String) -> Unit,
-    phone: String,
-    onPhoneChange: (String) -> Unit,
-    displayName: String,
-    onDisplayNameChange: (String) -> Unit,
     emailCode: String,
     onEmailCodeChange: (String) -> Unit,
     onSendCode: () -> Unit,
-    onRegister: () -> Unit,
+    onRefreshCodeStatus: (String) -> Unit,
+    onRegister: (String, String, String, String) -> Unit,
 ) {
+    var step by remember { mutableIntStateOf(1) }
+    var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var passwordMismatch by remember { mutableStateOf(false) }
+    var stepError by remember { mutableStateOf<String?>(null) }
 
-    OutlinedTextField(
-        value = email,
-        onValueChange = onEmailChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.login_email)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-    )
-    OutlinedTextField(
-        value = password,
-        onValueChange = {
-            onPasswordChange(it)
-            passwordMismatch = false
-        },
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.login_password)) },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-    )
-    OutlinedTextField(
-        value = confirmPassword,
-        onValueChange = {
-            confirmPassword = it
-            passwordMismatch = false
-        },
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.register_password_confirm)) },
-        singleLine = true,
-        isError = passwordMismatch,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-    )
-    if (passwordMismatch) {
-        Text(
-            text = stringResource(R.string.register_password_mismatch),
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.error,
-        )
+    val usernameInvalid = stringResource(R.string.register_username_invalid)
+    val emailInvalid = stringResource(R.string.register_email_invalid)
+    val codeRequired = stringResource(R.string.register_code_required)
+
+    LifecycleResumeEffect(Unit) {
+        if (requireEmailVerify && email.isNotBlank()) {
+            onRefreshCodeStatus(email)
+        }
+        onPauseOrDispose { }
     }
-    if (registrationFields?.displayName == true) {
-        OutlinedTextField(
-            value = displayName,
-            onValueChange = onDisplayNameChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.register_display_name)) },
-            singleLine = true,
-        )
-    }
-    if (registrationFields?.username == true) {
+
+    if (step == 1) {
         OutlinedTextField(
             value = username,
-            onValueChange = onUsernameChange,
+            onValueChange = {
+                onUsernameChange(it)
+                stepError = null
+            },
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.register_username)) },
             singleLine = true,
         )
-    }
-    if (registrationFields?.phone == true) {
         OutlinedTextField(
-            value = phone,
-            onValueChange = onPhoneChange,
+            value = email,
+            onValueChange = {
+                onEmailChange(it)
+                stepError = null
+            },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.register_phone)) },
+            label = { Text(stringResource(R.string.login_email)) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
         )
-    }
-    if (requireEmailVerify) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            OutlinedTextField(
-                value = emailCode,
-                onValueChange = onEmailCodeChange,
-                modifier = Modifier.weight(1f),
-                label = { Text(stringResource(R.string.register_email_code)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            )
-            TextButton(
-                onClick = onSendCode,
-                enabled = !state.sendingCode,
+        if (requireEmailVerify) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                OutlinedTextField(
+                    value = emailCode,
+                    onValueChange = {
+                        onEmailCodeChange(it)
+                        stepError = null
+                    },
+                    modifier = Modifier.weight(1f),
+                    label = { Text(stringResource(R.string.register_email_code)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                TextButton(
+                    onClick = {
+                        if (!email.contains("@") || !email.contains(".")) {
+                            stepError = emailInvalid
+                        } else if (state.codeCanSend && state.codeCooldownSeconds <= 0) {
+                            stepError = null
+                            onSendCode()
+                        }
+                    },
+                    enabled = !state.sendingCode &&
+                        state.codeCanSend &&
+                        state.codeCooldownSeconds <= 0 &&
+                        email.isNotBlank(),
+                ) {
+                    Text(
+                        text = when {
+                            state.sendingCode -> stringResource(R.string.loading)
+                            state.codeCooldownSeconds > 0 ->
+                                stringResource(R.string.register_resend_in, state.codeCooldownSeconds)
+                            else -> stringResource(R.string.register_get_code)
+                        },
+                    )
+                }
+            }
+            state.codeStatusMessage?.let {
                 Text(
-                    if (state.sendingCode) stringResource(R.string.loading)
-                    else stringResource(R.string.send_code),
+                    text = it,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.error,
                 )
             }
         }
-    }
-    Button(
-        onClick = {
-            if (password.isEmpty() || confirmPassword.isEmpty() || password != confirmPassword) {
-                passwordMismatch = true
-            } else {
-                passwordMismatch = false
-                onRegister()
-            }
-        },
-        modifier = Modifier.fillMaxWidth(),
-        enabled = !state.loading,
-    ) {
+        stepError?.let {
+            Text(
+                text = it,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        Button(
+            onClick = {
+                stepError = when {
+                    username.trim().length !in 3..32 -> usernameInvalid
+                    !email.contains("@") || !email.contains(".") -> emailInvalid
+                    requireEmailVerify && emailCode.isBlank() -> codeRequired
+                    else -> null
+                }
+                if (stepError == null) {
+                    step = 2
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.register_next))
+        }
+    } else {
         Text(
-            text = if (state.loading) stringResource(R.string.loading)
-            else stringResource(R.string.register_button),
+            text = stringResource(R.string.register_set_password),
+            modifier = Modifier.fillMaxWidth(),
+            fontSize = 20.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        OutlinedTextField(
+            value = password,
+            onValueChange = {
+                password = it
+                passwordMismatch = false
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.login_password)) },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        )
+        OutlinedTextField(
+            value = confirmPassword,
+            onValueChange = {
+                confirmPassword = it
+                passwordMismatch = false
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.register_password_confirm)) },
+            singleLine = true,
+            isError = passwordMismatch,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        )
+        if (passwordMismatch) {
+            Text(
+                text = stringResource(R.string.register_password_mismatch),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        Button(
+            onClick = {
+                if (password.isEmpty() || confirmPassword.isEmpty() || password != confirmPassword) {
+                    passwordMismatch = true
+                } else {
+                    passwordMismatch = false
+                    onRegister(email, password, username, emailCode)
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !state.loading,
+        ) {
+            Text(
+                text = if (state.loading) stringResource(R.string.loading)
+                else stringResource(R.string.register_button),
+            )
+        }
+        Text(
+            text = stringResource(R.string.register_previous),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    step = 1
+                    passwordMismatch = false
+                }
+                .padding(vertical = 6.dp),
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
         )
     }
 }

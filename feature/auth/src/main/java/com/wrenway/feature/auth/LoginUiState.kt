@@ -19,4 +19,9 @@ data class LoginUiState(
     val registrationEnabled: Boolean = false,
     val error: String? = null,
     val info: String? = null,
+    // Server-authoritative email code cooldown. A local ticker only animates
+    // this value; every send/resume/reopen resyncs it from the API.
+    val codeCooldownSeconds: Int = 0,
+    val codeCanSend: Boolean = true,
+    val codeStatusMessage: String? = null,
 )

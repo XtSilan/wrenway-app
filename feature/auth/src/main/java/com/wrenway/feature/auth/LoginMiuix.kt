@@ -32,9 +32,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,12 +61,9 @@ fun LoginMiuix(state: LoginUiState, actions: LoginActions) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
-    var displayName by remember { mutableStateOf("") }
     var emailCode by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
 
-    val registrationFields = state.runtime?.registrationFields
     val requireEmailVerify = state.runtime?.requireEmailVerify == true
 
     Box(
@@ -135,23 +134,22 @@ fun LoginMiuix(state: LoginUiState, actions: LoginActions) {
 
                                 AuthMode.REGISTER -> RegisterFormMiuix(
                                     state = state,
-                                    registrationFields = registrationFields,
                                     requireEmailVerify = requireEmailVerify,
-                                    email = email,
-                                    onEmailChange = { email = it },
-                                    password = password,
-                                    onPasswordChange = { password = it },
                                     username = username,
                                     onUsernameChange = { username = it },
-                                    phone = phone,
-                                    onPhoneChange = { phone = it },
-                                    displayName = displayName,
-                                    onDisplayNameChange = { displayName = it },
+                                    email = email,
+                                    onEmailChange = { email = it },
                                     emailCode = emailCode,
                                     onEmailCodeChange = { emailCode = it },
                                     onSendCode = { actions.onSendCode(email, "register") },
-                                    onRegister = {
-                                        actions.onRegister(email, password, username, phone, displayName, emailCode)
+                                    onRefreshCodeStatus = actions.onRefreshCodeStatus,
+                                    onRegister = { registerEmail, registerPassword, registerUsername, registerCode ->
+                                        actions.onRegister(
+                                            registerEmail,
+                                            registerPassword,
+                                            registerUsername,
+                                            registerCode,
+                                        )
                                     },
                                 )
 
@@ -283,131 +281,197 @@ private fun LoginFormMiuix(
 @Composable
 private fun RegisterFormMiuix(
     state: LoginUiState,
-    registrationFields: com.wrenway.core.network.RegistrationFieldsDto?,
     requireEmailVerify: Boolean,
     email: String,
     onEmailChange: (String) -> Unit,
-    password: String,
-    onPasswordChange: (String) -> Unit,
     username: String,
     onUsernameChange: (String) -> Unit,
-    phone: String,
-    onPhoneChange: (String) -> Unit,
-    displayName: String,
-    onDisplayNameChange: (String) -> Unit,
     emailCode: String,
     onEmailCodeChange: (String) -> Unit,
     onSendCode: () -> Unit,
-    onRegister: () -> Unit,
+    onRefreshCodeStatus: (String) -> Unit,
+    onRegister: (String, String, String, String) -> Unit,
 ) {
+    var step by remember { mutableIntStateOf(1) }
+    var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var passwordMismatch by remember { mutableStateOf(false) }
+    var stepError by remember { mutableStateOf<String?>(null) }
 
-    TextField(
-        value = email,
-        onValueChange = onEmailChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = stringResource(R.string.login_email),
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-    )
-    TextField(
-        value = password,
-        onValueChange = {
-            onPasswordChange(it)
-            passwordMismatch = false
-        },
-        modifier = Modifier.fillMaxWidth(),
-        label = stringResource(R.string.login_password),
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-    )
-    TextField(
-        value = confirmPassword,
-        onValueChange = {
-            confirmPassword = it
-            passwordMismatch = false
-        },
-        modifier = Modifier.fillMaxWidth(),
-        label = stringResource(R.string.register_password_confirm),
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-    )
-    if (passwordMismatch) {
-        Text(
-            text = stringResource(R.string.register_password_mismatch),
-            fontSize = 12.sp,
-            color = colorScheme.error,
-        )
+    val usernameInvalid = stringResource(R.string.register_username_invalid)
+    val emailInvalid = stringResource(R.string.register_email_invalid)
+    val codeRequired = stringResource(R.string.register_code_required)
+
+    // The server cooldown is re-fetched on every resume, so leaving the app for
+    // a while cannot restart or skip the countdown.
+    LifecycleResumeEffect(Unit) {
+        if (requireEmailVerify && email.isNotBlank()) {
+            onRefreshCodeStatus(email)
+        }
+        onPauseOrDispose { }
     }
-    if (registrationFields?.displayName == true) {
-        TextField(
-            value = displayName,
-            onValueChange = onDisplayNameChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = stringResource(R.string.register_display_name),
-            singleLine = true,
-        )
-    }
-    if (registrationFields?.username == true) {
+
+    if (step == 1) {
         TextField(
             value = username,
-            onValueChange = onUsernameChange,
+            onValueChange = {
+                onUsernameChange(it)
+                stepError = null
+            },
             modifier = Modifier.fillMaxWidth(),
             label = stringResource(R.string.register_username),
             singleLine = true,
         )
-    }
-    if (registrationFields?.phone == true) {
         TextField(
-            value = phone,
-            onValueChange = onPhoneChange,
+            value = email,
+            onValueChange = {
+                onEmailChange(it)
+                stepError = null
+            },
             modifier = Modifier.fillMaxWidth(),
-            label = stringResource(R.string.register_phone),
+            label = stringResource(R.string.login_email),
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
         )
-    }
-    if (requireEmailVerify) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            TextField(
-                value = emailCode,
-                onValueChange = onEmailCodeChange,
-                modifier = Modifier.weight(1f),
-                label = stringResource(R.string.register_email_code),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            )
-            TextButton(
-                text = if (state.sendingCode) stringResource(R.string.loading)
-                else stringResource(R.string.send_code),
-                onClick = onSendCode,
-                enabled = !state.sendingCode,
+        if (requireEmailVerify) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                TextField(
+                    value = emailCode,
+                    onValueChange = {
+                        onEmailCodeChange(it)
+                        stepError = null
+                    },
+                    modifier = Modifier.weight(1f),
+                    label = stringResource(R.string.register_email_code),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                TextButton(
+                    text = when {
+                        state.sendingCode -> stringResource(R.string.loading)
+                        state.codeCooldownSeconds > 0 ->
+                            stringResource(R.string.register_resend_in, state.codeCooldownSeconds)
+                        else -> stringResource(R.string.register_get_code)
+                    },
+                    onClick = {
+                        if (!email.contains("@") || !email.contains(".")) {
+                            stepError = emailInvalid
+                        } else if (state.codeCanSend && state.codeCooldownSeconds <= 0) {
+                            stepError = null
+                            onSendCode()
+                        }
+                    },
+                    enabled = !state.sendingCode &&
+                        state.codeCanSend &&
+                        state.codeCooldownSeconds <= 0 &&
+                        email.isNotBlank(),
+                )
+            }
+            state.codeStatusMessage?.let {
+                Text(
+                    text = it,
+                    fontSize = 12.sp,
+                    color = colorScheme.error,
+                )
+            }
+        }
+        stepError?.let {
+            Text(
+                text = it,
+                fontSize = 12.sp,
+                color = colorScheme.error,
             )
         }
-    }
-    Button(
-        onClick = {
-            if (password.isEmpty() || confirmPassword.isEmpty() || password != confirmPassword) {
-                passwordMismatch = true
-            } else {
-                passwordMismatch = false
-                onRegister()
-            }
-        },
-        modifier = Modifier.fillMaxWidth(),
-        enabled = !state.loading,
-        colors = ButtonDefaults.buttonColorsPrimary(),
-    ) {
+        Button(
+            onClick = {
+                stepError = when {
+                    username.trim().length !in 3..32 -> usernameInvalid
+                    !email.contains("@") || !email.contains(".") -> emailInvalid
+                    requireEmailVerify && emailCode.isBlank() -> codeRequired
+                    else -> null
+                }
+                if (stepError == null) {
+                    step = 2
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColorsPrimary(),
+        ) {
+            Text(text = stringResource(R.string.register_next))
+        }
+    } else {
         Text(
-            text = if (state.loading) stringResource(R.string.loading)
-            else stringResource(R.string.register_button),
+            text = stringResource(R.string.register_set_password),
+            modifier = Modifier.fillMaxWidth(),
+            fontSize = 20.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = colorScheme.onBackground,
+        )
+        TextField(
+            value = password,
+            onValueChange = {
+                password = it
+                passwordMismatch = false
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = stringResource(R.string.login_password),
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        )
+        TextField(
+            value = confirmPassword,
+            onValueChange = {
+                confirmPassword = it
+                passwordMismatch = false
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = stringResource(R.string.register_password_confirm),
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        )
+        if (passwordMismatch) {
+            Text(
+                text = stringResource(R.string.register_password_mismatch),
+                fontSize = 12.sp,
+                color = colorScheme.error,
+            )
+        }
+        Button(
+            onClick = {
+                if (password.isEmpty() || confirmPassword.isEmpty() || password != confirmPassword) {
+                    passwordMismatch = true
+                } else {
+                    passwordMismatch = false
+                    onRegister(email, password, username, emailCode)
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !state.loading,
+            colors = ButtonDefaults.buttonColorsPrimary(),
+        ) {
+            Text(
+                text = if (state.loading) stringResource(R.string.loading)
+                else stringResource(R.string.register_button),
+            )
+        }
+        Text(
+            text = stringResource(R.string.register_previous),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    step = 1
+                    passwordMismatch = false
+                }
+                .padding(vertical = 6.dp),
+            fontSize = 14.sp,
+            color = colorScheme.primary,
+            textAlign = TextAlign.Center,
         )
     }
 }

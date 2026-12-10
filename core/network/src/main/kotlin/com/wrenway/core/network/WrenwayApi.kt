@@ -12,6 +12,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.Route
 import java.io.IOException
+import java.net.URLEncoder
 
 interface TokenProvider {
     fun accessToken(): String?
@@ -77,8 +78,18 @@ class WrenwayApi internal constructor(
     suspend fun authRefresh(request: AuthRefreshRequest): AuthTokenResponse =
         decode(execute("POST", "api/v1/auth/refresh", encode(request)))
 
-    suspend fun sendEmailCode(request: EmailCodeRequest) {
-        execute("POST", "api/v1/auth/email-code", encode(request))
+    suspend fun sendEmailCode(request: EmailCodeRequest): EmailCodeSendResponse =
+        decode(execute("POST", "api/v1/auth/email-code", encode(request)))
+
+    suspend fun emailCodeStatus(email: String, purpose: String): EmailCodeStatusResponse {
+        val encodedEmail = URLEncoder.encode(email.trim(), Charsets.UTF_8.name())
+        val encodedPurpose = URLEncoder.encode(purpose, Charsets.UTF_8.name())
+        return decode(
+            execute(
+                "GET",
+                "api/v1/auth/email-code/status?email=$encodedEmail&purpose=$encodedPurpose",
+            ),
+        )
     }
 
     suspend fun forgotPassword(request: EmailRequest) {

@@ -10,8 +10,9 @@ import com.wrenway.core.designsystem.UiMode
 data class LoginActions(
     val onModeChange: (AuthMode) -> Unit,
     val onLogin: (String, String) -> Unit,
-    val onRegister: (String, String, String, String, String, String) -> Unit,
+    val onRegister: (String, String, String, String) -> Unit,
     val onSendCode: (String, String) -> Unit,
+    val onRefreshCodeStatus: (String) -> Unit,
     val onResetPassword: (String, String, String) -> Unit,
 )
 
@@ -23,10 +24,11 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
     val actions = LoginActions(
         onModeChange = viewModel::setMode,
         onLogin = { email, password -> viewModel.login(email, password, onLoggedIn) },
-        onRegister = { email, password, username, phone, displayName, code ->
-            viewModel.register(email, password, username, phone, displayName, code, onLoggedIn)
+        onRegister = { email, password, username, code ->
+            viewModel.register(email, password, username, code, onLoggedIn)
         },
         onSendCode = viewModel::sendEmailCode,
+        onRefreshCodeStatus = viewModel::refreshEmailCodeStatus,
         onResetPassword = { email, code, newPassword ->
             viewModel.resetPassword(email, code, newPassword) {}
         },

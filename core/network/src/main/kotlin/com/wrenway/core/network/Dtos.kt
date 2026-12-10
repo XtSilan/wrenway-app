@@ -51,6 +51,27 @@ data class EmailCodeRequest(
 )
 
 @Serializable
+data class EmailCodeSendResponse(
+    val sent: Boolean = false,
+    val minutes: String? = null,
+    @SerialName("cooldown_seconds") val cooldownSeconds: Int = 60,
+    @SerialName("remaining_seconds") val remainingSeconds: Int = 0,
+)
+
+@Serializable
+data class EmailCodeStatusResponse(
+    @SerialName("can_send") val canSend: Boolean = true,
+    @SerialName("remaining_seconds") val remainingSeconds: Int = 0,
+    @SerialName("cooldown_seconds") val cooldownSeconds: Int = 60,
+    @SerialName("hourly_limit") val hourlyLimit: Int = 0,
+    @SerialName("hourly_used") val hourlyUsed: Int = 0,
+    @SerialName("minute_limit") val minuteLimit: Int = 0,
+    @SerialName("minute_used") val minuteUsed: Int = 0,
+    val reason: String = "",
+    val message: String = "",
+)
+
+@Serializable
 data class EmailRequest(
     val email: String,
     val captcha: CaptchaPayload? = null,

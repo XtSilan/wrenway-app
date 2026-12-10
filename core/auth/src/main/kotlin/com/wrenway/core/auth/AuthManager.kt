@@ -7,6 +7,8 @@ import com.wrenway.core.network.AuthSessionResponse
 import com.wrenway.core.network.CaptchaConfigDto
 import com.wrenway.core.network.CaptchaPayload
 import com.wrenway.core.network.EmailCodeRequest
+import com.wrenway.core.network.EmailCodeSendResponse
+import com.wrenway.core.network.EmailCodeStatusResponse
 import com.wrenway.core.network.EmailRequest
 import com.wrenway.core.network.LoginRequest
 import com.wrenway.core.network.LogoutRequest
@@ -123,9 +125,15 @@ class AuthManager(
 
     suspend fun captchaConfig(): CaptchaConfigDto = publicApi.captchaConfig()
 
-    suspend fun sendEmailCode(email: String, purpose: String, captcha: CaptchaPayload? = null) {
+    suspend fun sendEmailCode(
+        email: String,
+        purpose: String,
+        captcha: CaptchaPayload? = null,
+    ): EmailCodeSendResponse =
         publicApi.sendEmailCode(EmailCodeRequest(email.trim(), purpose, captcha))
-    }
+
+    suspend fun emailCodeStatus(email: String, purpose: String): EmailCodeStatusResponse =
+        publicApi.emailCodeStatus(email, purpose)
 
     suspend fun requestPasswordReset(email: String, captcha: CaptchaPayload? = null) {
         publicApi.forgotPassword(EmailRequest(email.trim(), captcha))
