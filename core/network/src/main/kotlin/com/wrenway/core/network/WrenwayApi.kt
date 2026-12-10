@@ -118,17 +118,26 @@ class WrenwayApi internal constructor(
         execute("POST", "api/v1/devices/$id/agent/update", "{}")
     }
 
-    suspend fun createTransportLease(deviceId: String, transport: String): TransportLeaseResponse =
+    suspend fun createTransportLease(
+        deviceId: String,
+        transport: String,
+        clientId: String,
+    ): TransportLeaseResponse =
         decode(
             execute(
                 "POST",
                 "api/v1/devices/$deviceId/transport/lease",
-                encode(TransportLeaseRequest(transport)),
+                encode(TransportLeaseRequest(transport, clientId)),
             ),
         )
 
-    suspend fun releaseTransportLease(deviceId: String) {
-        execute("DELETE", "api/v1/devices/$deviceId/transport/lease")
+    suspend fun releaseTransportLease(deviceId: String, clientId: String) {
+        val query = if (clientId.isBlank()) {
+            ""
+        } else {
+            "?client_id=" + URLEncoder.encode(clientId, "UTF-8")
+        }
+        execute("DELETE", "api/v1/devices/$deviceId/transport/lease$query")
     }
 
     suspend fun allSubscriptions(): SubscriptionsResponse =

@@ -178,7 +178,10 @@ data class DevicesResponse(val devices: List<DeviceDto> = emptyList())
 data class DeviceResponse(val device: DeviceDto)
 
 @Serializable
-data class TransportLeaseRequest(val transport: String)
+data class TransportLeaseRequest(
+    val transport: String,
+    @SerialName("client_id") val clientId: String = "",
+)
 
 @Serializable
 data class TransportLeaseResponse(

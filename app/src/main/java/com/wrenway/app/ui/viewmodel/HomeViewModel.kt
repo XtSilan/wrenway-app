@@ -47,6 +47,7 @@ class HomeViewModel : ViewModel() {
     private val updateRepository = WrenwayGraph.container.updateRepository
     private val repository = WrenwayGraph.container.repository
     private val proxySettings = ProxySettings(wrenwayApp)
+    private val leaseClientId = proxySettings.clientId
     private val orderStore = DeviceOrderStore(WrenwayGraph.container.appContext)
     private val ipInfoRepository = IpInfoRepository()
 
@@ -281,7 +282,7 @@ class HomeViewModel : ViewModel() {
 
     private suspend fun connectWithPreference(device: Device, mode: ProxyMode) {
         val preference = proxySettings.transportPreference
-        val lease = repository.prepareTransport(device.id, transportApiValue(preference))
+        val lease = repository.prepareTransport(device.id, transportApiValue(preference), leaseClientId)
         if (lease.legacy) {
             // Legacy dual-transport Agents keep both nodes and the fallback
             // group; the Mihomo selector still chooses the transport.
@@ -312,7 +313,7 @@ class HomeViewModel : ViewModel() {
     }
 
     private suspend fun fetchProfile(device: Device): String? {
-        val yaml = repository.fetchDeviceProfile(device)
+        val yaml = repository.fetchDeviceProfile(device, leaseClientId)
         if (!yaml.contains("proxies:")) {
             showNotice(wrenwayApp.getString(R.string.home_notice_profile_invalid))
             return null
@@ -362,7 +363,7 @@ class HomeViewModel : ViewModel() {
             ProxyController.stop(wrenwayApp)
             waitDisconnected()
             releaseLease(device.id)
-            val fallback = repository.prepareTransport(device.id, "vless")
+            val fallback = repository.prepareTransport(device.id, "vless", leaseClientId)
             if (fallback.legacy || fallback.effectiveTransport != "vless") {
                 showNotice(
                     wrenwayApp.getString(
@@ -421,7 +422,7 @@ class HomeViewModel : ViewModel() {
                 ) {
                     return@launch
                 }
-                runCatching { repository.prepareTransport(deviceId, transport) }
+                runCatching { repository.prepareTransport(deviceId, transport, leaseClientId) }
                     .onSuccess { renewed -> activeLeaseId = renewed.leaseId }
             }
         }
@@ -439,7 +440,7 @@ class HomeViewModel : ViewModel() {
         leaseDeviceId = ""
         effectiveTransport = ""
         if (deviceId.isNullOrBlank()) return
-        runCatching { repository.releaseTransportLease(deviceId) }
+        runCatching { repository.releaseTransportLease(deviceId, leaseClientId) }
     }
 
     private fun transportApiValue(preference: TransportPreference): String = when (preference) {

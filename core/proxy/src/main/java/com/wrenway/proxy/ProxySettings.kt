@@ -13,6 +13,19 @@ class ProxySettings(context: Context) {
         get() = prefs.getString("device_id", null).orEmpty()
         set(value) = prefs.edit().putString("device_id", value).apply()
 
+    /**
+     * Stable per-install identifier used to scope a temporary transport lease
+     * to this App. Two Apps sharing one device get different ids, so one App
+     * switching to VLESS does not tear down the other App's Hysteria2 session.
+     */
+    val clientId: String
+        get() {
+            prefs.getString("client_id", null)?.takeIf { it.isNotBlank() }?.let { return it }
+            val generated = java.util.UUID.randomUUID().toString()
+            prefs.edit().putString("client_id", generated).apply()
+            return generated
+        }
+
     var transportPreference: TransportPreference
         get() = TransportPreference.fromValue(prefs.getString("transport_preference", null))
         set(value) = prefs.edit().putString("transport_preference", value.name).apply()

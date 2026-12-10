@@ -28,6 +28,7 @@ import com.wrenway.core.network.UpdateSubscriptionRequest
 import com.wrenway.core.network.WrenwayApi
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.net.URLEncoder
 
 data class WrenwaySnapshot(
     val user: User?,
@@ -147,23 +148,33 @@ class WrenwayRepository(
 
     suspend fun latestAppRelease(): AppRelease = publicApi.appLatest().toAppRelease()
 
-    suspend fun fetchDeviceProfile(device: Device): String {
+    suspend fun fetchDeviceProfile(device: Device, clientId: String = ""): String {
         require(device.subscriptionUrl.isNotBlank()) { "设备没有可用的订阅地址" }
-        return api.downloadText(device.subscriptionUrl)
+        val url = if (clientId.isBlank()) {
+            device.subscriptionUrl
+        } else {
+            val separator = if (device.subscriptionUrl.contains('?')) '&' else '?'
+            device.subscriptionUrl + separator + "client_id=" + URLEncoder.encode(clientId, "UTF-8")
+        }
+        return api.downloadText(url)
     }
 
-    suspend fun prepareTransport(deviceId: String, transport: String): TransportLease =
+    suspend fun prepareTransport(
+        deviceId: String,
+        transport: String,
+        clientId: String = "",
+    ): TransportLease =
         try {
-            api.createTransportLease(deviceId, transport).toTransportLease()
+            api.createTransportLease(deviceId, transport, clientId).toTransportLease()
         } catch (error: ApiException) {
             // An older control plane has no lease endpoint; keep the legacy
             // dual-transport profile path working.
             if (error.statusCode == 404) TransportLease(legacy = true) else throw error
         }
 
-    suspend fun releaseTransportLease(deviceId: String) {
+    suspend fun releaseTransportLease(deviceId: String, clientId: String = "") {
         try {
-            api.releaseTransportLease(deviceId)
+            api.releaseTransportLease(deviceId, clientId)
         } catch (error: ApiException) {
             if (error.statusCode != 404) throw error
         }
