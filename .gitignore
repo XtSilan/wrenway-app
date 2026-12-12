@@ -10,3 +10,5 @@ local.properties
 key.jks
 # Prebuilt Clash/Mihomo core, downloaded and verified by :core:proxy at build time.
 core/proxy/src/main/jniLibs/*/libclash.so
+# Scratch files, never shipped.
+demo/
