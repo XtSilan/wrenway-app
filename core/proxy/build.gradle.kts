@@ -14,10 +14,16 @@ plugins {
 // The Clash/Mihomo core is a ~240 MB prebuilt Go shared library. Keep it out
 // of Git and fetch the pinned archive during the build instead. Bump the URL
 // and SHA-256 together when the core is upgraded. For offline builds, pass
-// -PproxyCoreZip=/absolute/path/wrenway-proxy-core-v1.zip.
+// -PproxyCoreZip=/absolute/path/wrenway-proxy-core-cmfa-2.11.38.zip.
+//
+// Built from source (no APK extraction): ClashMetaForAndroid v2.11.38 core
+// module (cfa/native) with its mihomo submodule af0c8cd, Go 1.26.3, NDK 29:
+//   GOOS=android GOARCH=<abi> CGO_ENABLED=1 \
+//   go build -trimpath -buildmode c-shared -tags "foss,with_gvisor,cmfa" \
+//     -ldflags "-s -w" cfa/native
 val proxyCoreUrl =
-    "https://github.com/XtSilan/wrenway-app/releases/download/core-v1/wrenway-proxy-core-v1.zip"
-val proxyCoreSha256 = "69a9bfb30ac54fc8b35a807dc8f6cf8baa96c36e0631207156284e2c401f591b"
+    "https://github.com/XtSilan/wrenway-app/releases/download/core-cmfa-2.11.38/wrenway-proxy-core-cmfa-2.11.38.zip"
+val proxyCoreSha256 = "35e81a1ab976f5e01a496a4294fd95dffd45b5666eafc37712a152b7f5a46556"
 val proxyCoreDir = layout.buildDirectory.dir("generated/proxyCore/jniLibs")
 val proxyCoreZipOverride = providers.gradleProperty("proxyCoreZip")
 
@@ -40,7 +46,7 @@ val downloadProxyCore = tasks.register("downloadProxyCore") {
         }
         target.deleteRecursively()
         target.mkdirs()
-        val zip = layout.buildDirectory.file("tmp/wrenway-proxy-core-v1.zip").get().asFile
+        val zip = layout.buildDirectory.file("tmp/wrenway-proxy-core.zip").get().asFile
         zip.parentFile.mkdirs()
         try {
             val override = proxyCoreZipOverride.orNull
@@ -53,7 +59,7 @@ val downloadProxyCore = tasks.register("downloadProxyCore") {
             }
         } catch (error: Exception) {
             throw GradleException(
-                "下载代理内核失败。检查网络，或用 -PproxyCoreZip=/absolute/path/wrenway-proxy-core-v1.zip 指定本地包。",
+                "下载代理内核失败。检查网络，或用 -PproxyCoreZip=/absolute/path/wrenway-proxy-core-cmfa-2.11.38.zip 指定本地包。",
                 error,
             )
         }
