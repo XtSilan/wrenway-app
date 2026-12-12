@@ -21,6 +21,7 @@ import com.wrenway.core.network.PairingClaimRequest
 import com.wrenway.core.network.PairingSessionDto
 import com.wrenway.core.network.QrApproveRequest
 import com.wrenway.core.network.SubscriptionDto
+import com.wrenway.core.network.SubscriptionProfile
 import com.wrenway.core.network.TrafficHistoryDto
 import com.wrenway.core.network.TransportLeaseResponse
 import com.wrenway.core.network.UpdateDeviceRequest
@@ -148,7 +149,7 @@ class WrenwayRepository(
 
     suspend fun latestAppRelease(): AppRelease = publicApi.appLatest().toAppRelease()
 
-    suspend fun fetchDeviceProfile(device: Device, clientId: String = ""): String {
+    suspend fun fetchDeviceProfile(device: Device, clientId: String = ""): SubscriptionProfile {
         require(device.subscriptionUrl.isNotBlank()) { "设备没有可用的订阅地址" }
         val url = if (clientId.isBlank()) {
             device.subscriptionUrl
@@ -156,7 +157,17 @@ class WrenwayRepository(
             val separator = if (device.subscriptionUrl.contains('?')) '&' else '?'
             device.subscriptionUrl + separator + "client_id=" + URLEncoder.encode(clientId, "UTF-8")
         }
-        return api.downloadText(url)
+        return api.downloadProfile(url)
+    }
+
+    /**
+     * Re-reads the device list without touching subscriptions or the user. Used
+     * by the foreground / connection checks to compare subscription versions.
+     */
+    suspend fun refreshDevices(): List<Device> = mutex.withLock {
+        val devices = api.devices().devices.map { it.toDevice() }
+        cachedDevices = devices
+        devices
     }
 
     suspend fun prepareTransport(
@@ -239,6 +250,7 @@ private fun TransportLeaseResponse.toTransportLease(): TransportLease = Transpor
     legacy = legacy,
     leaseId = leaseId,
     expiresAt = expiresAt,
+    subscriptionVersion = subscriptionVersion,
 )
 
 private fun DeviceDto.toDevice(): Device {
@@ -271,6 +283,7 @@ private fun DeviceDto.toDevice(): Device {
         shareStatus = shareStatus.orEmpty(),
         ownerName = ownerName.orEmpty(),
         ownerEmail = ownerEmail.orEmpty(),
+        subscriptionVersion = subscriptionVersion.orEmpty(),
     )
 }
 
@@ -313,5 +326,6 @@ private fun SubscriptionDto.toSubscription(): Subscription {
             "expired" -> SubscriptionStatus.EXPIRED
             else -> SubscriptionStatus.ACTIVE
         },
+        subscriptionVersion = subscriptionVersion.orEmpty(),
     )
 }

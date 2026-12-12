@@ -190,6 +190,16 @@ data class TransportLeaseResponse(
     val legacy: Boolean = false,
     @SerialName("lease_id") val leaseId: String? = null,
     @SerialName("expires_at") val expiresAt: String? = null,
+    @SerialName("subscription_version") val subscriptionVersion: String = "",
+)
+
+/**
+ * A downloaded mihomo profile plus the relay assignment version the server
+ * rendered it from. The version is compared later to detect a relay change.
+ */
+data class SubscriptionProfile(
+    val yaml: String,
+    val subscriptionVersion: String = "",
 )
 
 @Serializable
@@ -218,6 +228,7 @@ data class DeviceDto(
     @SerialName("subscription_available") val subscriptionAvailable: Boolean = false,
     @SerialName("subscription_error") val subscriptionError: String? = null,
     @SerialName("subscription_url") val subscriptionUrl: String? = null,
+    @SerialName("subscription_version") val subscriptionVersion: String? = null,
     val shared: Boolean = false,
     val sharing: Boolean = false,
     @SerialName("share_id") val shareId: String? = null,
@@ -272,6 +283,7 @@ data class SubscriptionDto(
     @SerialName("upload_limit_bps") val uploadLimitBps: Long? = null,
     @SerialName("download_limit_bps") val downloadLimitBps: Long? = null,
     @SerialName("subscription_url") val subscriptionUrl: String? = null,
+    @SerialName("subscription_version") val subscriptionVersion: String? = null,
     val status: String? = null,
 )
 

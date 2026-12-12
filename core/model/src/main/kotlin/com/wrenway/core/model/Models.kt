@@ -30,6 +30,8 @@ data class Device(
     val shareStatus: String = "",
     val ownerName: String = "",
     val ownerEmail: String = "",
+    /** Relay assignment version the subscription URL currently renders. */
+    val subscriptionVersion: String = "",
 )
 
 data class DeviceShare(
@@ -56,6 +58,7 @@ data class TransportLease(
     val legacy: Boolean = false,
     val leaseId: String? = null,
     val expiresAt: String? = null,
+    val subscriptionVersion: String = "",
 )
 
 data class TrafficUsage(
@@ -143,6 +146,7 @@ data class Subscription(
     val downloadLimitBps: Long?,
     val subscriptionUrl: String,
     val status: SubscriptionStatus = SubscriptionStatus.ACTIVE,
+    val subscriptionVersion: String = "",
 )
 
 data class User(

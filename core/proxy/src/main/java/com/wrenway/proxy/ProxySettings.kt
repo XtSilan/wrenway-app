@@ -30,6 +30,19 @@ class ProxySettings(context: Context) {
         get() = TransportPreference.fromValue(prefs.getString("transport_preference", null))
         set(value) = prefs.edit().putString("transport_preference", value.name).apply()
 
+    /**
+     * Relay assignment version of the profile that is currently applied for a
+     * device. It is compared with the version reported by the control plane to
+     * detect that the subscription now points at a different relay.
+     */
+    fun subscriptionVersion(deviceId: String): String =
+        prefs.getString(subscriptionVersionKey(deviceId), null).orEmpty()
+
+    fun setSubscriptionVersion(deviceId: String, version: String) {
+        if (deviceId.isBlank() || version.isBlank()) return
+        prefs.edit().putString(subscriptionVersionKey(deviceId), version).apply()
+    }
+
     var routeSystemTraffic: Boolean
         get() = prefs.getBoolean("route_system_traffic", true)
         set(value) = prefs.edit().putBoolean("route_system_traffic", value).apply()
@@ -85,4 +98,6 @@ class ProxySettings(context: Context) {
             .remove("tun_stack")
             .apply()
     }
+
+    private fun subscriptionVersionKey(deviceId: String) = "subscription_version_$deviceId"
 }

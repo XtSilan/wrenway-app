@@ -38,6 +38,9 @@ class ApiException(
 
 private val jsonMediaType = "application/json".toMediaType()
 
+/** Must match the control plane's subscriptionHeaderVersion constant. */
+private const val SUBSCRIPTION_VERSION_HEADER = "X-Wrenway-Subscription-Version"
+
 // The control plane treats a missing traffic_limit_bytes as "keep the current
 // quota" and an explicit null as "unlimited". The shared encoder drops nulls,
 // so PATCH requests need a separate encoder to switch back to an unlimited
@@ -209,13 +212,21 @@ class WrenwayApi internal constructor(
 
     suspend fun appLatest(): AppReleaseDto = decode(execute("GET", "api/v1/app/latest"))
 
-    suspend fun downloadText(url: String): String = withContext(Dispatchers.IO) {
+    /**
+     * Downloads a rendered subscription profile together with the relay
+     * assignment version the control plane used. The version arrives as a
+     * response header so the body stays a plain mihomo YAML document.
+     */
+    suspend fun downloadProfile(url: String): SubscriptionProfile = withContext(Dispatchers.IO) {
         client.newCall(Request.Builder().url(url).get().build()).execute().use { response ->
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 throw response.toApiException(text)
             }
-            text
+            SubscriptionProfile(
+                yaml = text,
+                subscriptionVersion = response.header(SUBSCRIPTION_VERSION_HEADER).orEmpty(),
+            )
         }
     }
 

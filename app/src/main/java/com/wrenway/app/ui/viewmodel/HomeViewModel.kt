@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -33,6 +34,7 @@ import com.wrenway.core.designsystem.util.resolveDeviceName
 import com.wrenway.core.model.Device
 import com.wrenway.core.model.DeviceStatus
 import com.wrenway.core.model.TransportLease
+import com.wrenway.core.network.SubscriptionProfile
 import com.wrenway.feature.devices.DeviceOrderStore
 import com.wrenway.proxy.ProxyController
 import com.wrenway.proxy.ProxyMode
@@ -62,6 +64,9 @@ class HomeViewModel : ViewModel() {
 
     private val connectionProbe = ConnectionProbe()
     private var leaseRenewalJob: Job? = null
+    private var versionCheckJob: Job? = null
+    private var lastVersionCheckAt = 0L
+    private var lastVersionReconnectAt = 0L
     private var effectiveTransport = ""
     private var activeLeaseId: String? = null
     private var leaseRequestTransport = ""
@@ -100,6 +105,10 @@ class HomeViewModel : ViewModel() {
                 when (proxy) {
                     ProxyState.Connected -> {
                         refreshIpInfo()
+                        // Keep the tunnel's relay entry fresh while it stays
+                        // connected: renew the lease, or poll the version when
+                        // there is no temporary lease to renew.
+                        startLeaseRenewal()
                         while (isActive) {
                             val elapsed =
                                 (SystemClock.elapsedRealtime() - ProxyRuntime.connectedAtElapsed) / 1000
@@ -171,6 +180,66 @@ class HomeViewModel : ViewModel() {
                     ipInfoLoading = false,
                 )
             }
+        }
+    }
+
+    /**
+     * Called when the app returns to the foreground. A connected tunnel keeps
+     * running across backgrounding, but its profile may point at a relay the
+     * control plane has already replaced; the version check reloads it.
+     */
+    fun onAppForeground() {
+        if (ProxyRuntime.state.value != ProxyState.Connected) return
+        if (versionCheckJob?.isActive == true) return
+        versionCheckJob = viewModelScope.launch { checkSubscriptionVersion() }
+    }
+
+    private suspend fun checkSubscriptionVersion() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastVersionCheckAt < VERSION_CHECK_INTERVAL_MS) return
+        lastVersionCheckAt = now
+        val deviceId = _uiState.value.selectedDeviceId ?: return
+        val devices = runCatching { repository.refreshDevices() }.getOrNull() ?: return
+        val device = devices.firstOrNull { it.id == deviceId } ?: return
+        if (device.subscriptionVersion.isBlank()) return
+        if (device.subscriptionVersion == proxySettings.subscriptionVersion(deviceId)) return
+        reconnectWithLatestProfile(device)
+    }
+
+    /**
+     * Re-downloads the profile with the current lease and lets the VPN service
+     * restart onto the new relay. A cooldown prevents reconnect storms when the
+     * server reports a change while a restart is already in flight.
+     */
+    private suspend fun reconnectWithLatestProfile(device: Device) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastVersionReconnectAt < VERSION_RECONNECT_COOLDOWN_MS) return
+        if (device.subscriptionUrl.isBlank()) return
+        lastVersionReconnectAt = now
+        try {
+            val preference = proxySettings.transportPreference
+            val lease = repository.prepareTransport(
+                device.id,
+                transportApiValue(preference),
+                leaseClientId,
+            )
+            if (!lease.legacy) {
+                applyLease(device, lease, preference)
+            }
+            val profile = fetchProfile(device) ?: return
+            ProxyController.connect(
+                wrenwayApp,
+                profile.yaml,
+                _uiState.value.proxyMode,
+                device.id,
+                profile.subscriptionVersion,
+            )
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            // The user did not ask for this reconnect, so a stale entry that
+            // still works must not turn into a blocking error dialog.
+            Log.w("HomeViewModel", "refresh subscription after relay change failed", error)
         }
     }
 
@@ -285,17 +354,26 @@ class HomeViewModel : ViewModel() {
         val lease = repository.prepareTransport(device.id, transportApiValue(preference), leaseClientId)
         if (lease.legacy) {
             // Legacy dual-transport Agents keep both nodes and the fallback
-            // group; the Mihomo selector still chooses the transport.
+            // group; the Mihomo selector still chooses the transport. There is
+            // no lease to renew, but the connected watchdog still tracks the
+            // subscription version for this device.
             cancelLeaseRenewal()
             effectiveTransport = ""
             activeLeaseId = null
             leaseRequestTransport = ""
-            leaseDeviceId = ""
+            leaseDeviceId = device.id
             connectProfile(device, mode)
             return
         }
         applyLease(device, lease, preference)
-        ProxyController.connect(wrenwayApp, fetchProfile(device) ?: return, mode, device.id)
+        val profile = fetchProfile(device) ?: return
+        ProxyController.connect(
+            wrenwayApp,
+            profile.yaml,
+            mode,
+            device.id,
+            profile.subscriptionVersion,
+        )
         if (preference == TransportPreference.AUTO && lease.effectiveTransport == "hysteria2") {
             verifyHysteria2AndFallback(device, mode)
         } else if (preference != TransportPreference.AUTO && lease.leaseId != null) {
@@ -308,17 +386,23 @@ class HomeViewModel : ViewModel() {
     }
 
     private suspend fun connectProfile(device: Device, mode: ProxyMode) {
-        val yaml = fetchProfile(device) ?: return
-        ProxyController.connect(wrenwayApp, yaml, mode, device.id)
+        val profile = fetchProfile(device) ?: return
+        ProxyController.connect(
+            wrenwayApp,
+            profile.yaml,
+            mode,
+            device.id,
+            profile.subscriptionVersion,
+        )
     }
 
-    private suspend fun fetchProfile(device: Device): String? {
-        val yaml = repository.fetchDeviceProfile(device, leaseClientId)
-        if (!yaml.contains("proxies:")) {
+    private suspend fun fetchProfile(device: Device): SubscriptionProfile? {
+        val profile = repository.fetchDeviceProfile(device, leaseClientId)
+        if (!profile.yaml.contains("proxies:")) {
             showNotice(wrenwayApp.getString(R.string.home_notice_profile_invalid))
             return null
         }
-        return yaml
+        return profile
     }
 
     private fun applyLease(
@@ -382,7 +466,14 @@ class HomeViewModel : ViewModel() {
             } else {
                 cancelLeaseRenewal()
             }
-            ProxyController.connect(wrenwayApp, fetchProfile(device) ?: return, mode, device.id)
+            val profile = fetchProfile(device) ?: return
+            ProxyController.connect(
+                wrenwayApp,
+                profile.yaml,
+                mode,
+                device.id,
+                profile.subscriptionVersion,
+            )
         } finally {
             fallbackInProgress = false
         }
@@ -412,8 +503,7 @@ class HomeViewModel : ViewModel() {
     private fun startLeaseRenewal() {
         leaseRenewalJob?.cancel()
         val deviceId = leaseDeviceId
-        val transport = leaseRequestTransport
-        if (deviceId.isBlank() || transport.isBlank() || activeLeaseId == null) return
+        if (deviceId.isBlank()) return
         leaseRenewalJob = viewModelScope.launch {
             while (isActive) {
                 delay(4 * 60 * 1000L)
@@ -422,8 +512,28 @@ class HomeViewModel : ViewModel() {
                 ) {
                     return@launch
                 }
-                runCatching { repository.prepareTransport(deviceId, transport, leaseClientId) }
-                    .onSuccess { renewed -> activeLeaseId = renewed.leaseId }
+                val transport = leaseRequestTransport
+                if (activeLeaseId == null || transport.isBlank()) {
+                    // The main transport has no lease response to carry the
+                    // version, so poll the device list instead.
+                    checkSubscriptionVersion()
+                    continue
+                }
+                val renewed = runCatching {
+                    repository.prepareTransport(deviceId, transport, leaseClientId)
+                }.getOrNull() ?: continue
+                activeLeaseId = renewed.leaseId
+                if (renewed.subscriptionVersion.isNotBlank() &&
+                    renewed.subscriptionVersion != proxySettings.subscriptionVersion(deviceId)
+                ) {
+                    val device = repository.devicesCache.firstOrNull { it.id == deviceId }
+                    if (device != null) {
+                        // The reconnect restarts this renewal job, so it must not
+                        // run inside it or it would cancel itself mid-request.
+                        viewModelScope.launch { reconnectWithLatestProfile(device) }
+                        return@launch
+                    }
+                }
             }
         }
     }
@@ -565,5 +675,13 @@ class HomeViewModel : ViewModel() {
             },
             traffic = ProxyRuntime.traffic.value,
         )
+    }
+
+    private companion object {
+        /** Foreground resume is frequent; do not query the API every time. */
+        const val VERSION_CHECK_INTERVAL_MS = 30_000L
+
+        /** Minimum spacing between two relay-driven reconnects. */
+        const val VERSION_RECONNECT_COOLDOWN_MS = 60_000L
     }
 }

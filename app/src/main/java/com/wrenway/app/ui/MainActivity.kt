@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigationevent.NavigationEventInfo
@@ -88,6 +89,7 @@ import com.wrenway.core.designsystem.theme.LocalEnableFloatingBottomBar
 import com.wrenway.core.designsystem.theme.LocalEnableFloatingBottomBarBlur
 import com.wrenway.core.designsystem.util.rememberBlurBackdrop
 import com.wrenway.core.designsystem.util.rememberContentReady
+import com.wrenway.app.ui.viewmodel.HomeViewModel
 import com.wrenway.app.ui.viewmodel.MainActivityViewModel
 import com.wrenway.app.ui.viewmodel.MainPagerConfig
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -192,6 +194,13 @@ class MainActivity : ComponentActivity() {
                             NavSwipeDirection.None
                         }
                         val devicesViewModel = viewModel<DevicesViewModel>()
+                        val homeViewModel = viewModel<HomeViewModel>()
+                        // Lives outside the pager so a relay change is noticed
+                        // even when the app resumes on the devices or settings tab.
+                        LifecycleResumeEffect(Unit) {
+                            homeViewModel.onAppForeground()
+                            onPauseOrDispose { }
+                        }
                         val appContext = LocalContext.current
                         val scope = rememberCoroutineScope()
                         val handleLogout = {

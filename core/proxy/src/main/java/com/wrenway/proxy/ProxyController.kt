@@ -10,15 +10,27 @@ import kotlinx.coroutines.withContext
 object ProxyController {
     fun prepare(context: Context): Intent? = VpnService.prepare(context)
 
-    suspend fun connect(context: Context, yaml: String, mode: ProxyMode, deviceId: String) {
+    suspend fun connect(
+        context: Context,
+        yaml: String,
+        mode: ProxyMode,
+        deviceId: String,
+        subscriptionVersion: String = "",
+    ) {
         withContext(Dispatchers.IO) {
             ProxyProfile.writeProfile(context, yaml)
             ProxySettings(context).apply {
                 this.mode = mode
                 this.deviceId = deviceId
+                setSubscriptionVersion(deviceId, subscriptionVersion)
             }
         }
-        WrenwayVpnService.start(context)
+        // A relay change reconnects through the same entry point. When the
+        // tunnel is already running the profile is only picked up by a restart.
+        val active = ProxyRuntime.state.value.let {
+            it == ProxyState.Connected || it == ProxyState.Connecting
+        }
+        if (active) WrenwayVpnService.restart(context) else WrenwayVpnService.start(context)
     }
 
     fun stop(context: Context) = WrenwayVpnService.stop(context)
