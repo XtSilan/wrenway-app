@@ -1,10 +1,78 @@
 @file:Suppress("UnstableApiUsage")
 
+import java.net.URI
+import java.security.MessageDigest
+
+import org.gradle.api.GradleException
+
 plugins {
     alias(libs.plugins.agp.lib)
     alias(libs.plugins.kotlin.serialization)
     id("kotlin-parcelize")
 }
+
+// The Clash/Mihomo core is a ~240 MB prebuilt Go shared library. Keep it out
+// of Git and fetch the pinned archive during the build instead. Bump the URL
+// and SHA-256 together when the core is upgraded. For offline builds, pass
+// -PproxyCoreZip=/absolute/path/wrenway-proxy-core-v1.zip.
+val proxyCoreUrl =
+    "https://github.com/XtSilan/wrenway-app/releases/download/core-v1/wrenway-proxy-core-v1.zip"
+val proxyCoreSha256 = "69a9bfb30ac54fc8b35a807dc8f6cf8baa96c36e0631207156284e2c401f591b"
+val proxyCoreDir = layout.buildDirectory.dir("generated/proxyCore/jniLibs")
+val proxyCoreZipOverride = providers.gradleProperty("proxyCoreZip")
+
+val downloadProxyCore = tasks.register("downloadProxyCore") {
+    description = "Downloads and verifies the prebuilt Clash/Mihomo core."
+    outputs.dir(proxyCoreDir)
+    outputs.upToDateWhen {
+        val target = proxyCoreDir.get().asFile
+        val marker = File(target, ".sha256")
+        marker.isFile && marker.readText().trim() == proxyCoreSha256 &&
+            File(target, "arm64-v8a/libclash.so").isFile
+    }
+    doLast {
+        val target = proxyCoreDir.get().asFile
+        val marker = File(target, ".sha256")
+        if (marker.isFile && marker.readText().trim() == proxyCoreSha256 &&
+            File(target, "arm64-v8a/libclash.so").isFile
+        ) {
+            return@doLast
+        }
+        target.deleteRecursively()
+        target.mkdirs()
+        val zip = layout.buildDirectory.file("tmp/wrenway-proxy-core-v1.zip").get().asFile
+        zip.parentFile.mkdirs()
+        try {
+            val override = proxyCoreZipOverride.orNull
+            if (override != null) {
+                File(override).copyTo(zip, overwrite = true)
+            } else {
+                URI(proxyCoreUrl).toURL().openStream().use { input ->
+                    zip.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+        } catch (error: Exception) {
+            throw GradleException(
+                "下载代理内核失败。检查网络，或用 -PproxyCoreZip=/absolute/path/wrenway-proxy-core-v1.zip 指定本地包。",
+                error,
+            )
+        }
+        val actual = MessageDigest.getInstance("SHA-256")
+            .digest(zip.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        check(actual == proxyCoreSha256) {
+            "代理内核校验失败：期望 $proxyCoreSha256，实际 $actual"
+        }
+        copy {
+            from(zipTree(zip))
+            into(target)
+        }
+        marker.writeText(proxyCoreSha256)
+    }
+}
+
+tasks.matching { it.name == "preBuild" || (it.name.startsWith("merge") && it.name.contains("JniLibFolders")) }
+    .configureEach { dependsOn(downloadProxyCore) }
 
 val androidCompileSdkVersion = rootProject.extra["androidCompileSdkVersion"] as Int
 val androidCompileSdkVersionMinor = rootProject.extra["androidCompileSdkVersionMinor"] as Int
@@ -34,6 +102,12 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.jniLibs?.addStaticSourceDirectory(proxyCoreDir.get().asFile.absolutePath)
     }
 }
 
